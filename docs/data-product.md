@@ -21,7 +21,7 @@ humans approve the irreversible*.
 | **Management ports** | discovery `/products` `/contracts` · observability `/quality` `/service-levels` `/user-activities` · control `/pipelines/{worker,dispatch,medallion}/run` |
 | **Backends** | local: DuckDB + files · Databricks: Delta tables in Unity Catalog, volume, Model Serving, Jobs, App |
 | **Limitations** | Extraction quality depends on the vision model and the photo. Low confidence, high amounts and unknown items always go to a human. The policies in `config/policies.yaml` are examples |
-| **Support** | [GitHub issues](https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/issues) |
+| **Support** | [GitHub issues](https://github.com/messeb/lakehouse-receipt-analyzer/issues) |
 
 ## Ports and contracts
 

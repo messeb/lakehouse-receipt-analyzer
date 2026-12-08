@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/actions/workflows/ci.yml"><img src="https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/messeb/lakehouse-receipt-analyzer/actions/workflows/ci.yml"><img src="https://github.com/messeb/lakehouse-receipt-analyzer/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
   <img src="https://img.shields.io/badge/uv-managed-DE5FE9" alt="uv">
   <img src="https://img.shields.io/badge/Databricks-Bundle%20%C2%B7%20Jobs%20%C2%B7%20App-FF3621?logo=databricks&logoColor=white" alt="Databricks">
@@ -84,11 +84,11 @@ needed: the default `fixture` extractor reads the ground truth embedded in the b
 receipts, so everything below runs offline and deterministically.
 
 ```bash
-git clone https://github.com/messeb/2026-12-08-receipt-analyzer-data-product.git receipt-analyzer
+git clone https://github.com/messeb/lakehouse-receipt-analyzer.git
 ```
 
 ```bash
-cd receipt-analyzer && make setup
+cd lakehouse-receipt-analyzer && make setup
 ```
 
 ```bash

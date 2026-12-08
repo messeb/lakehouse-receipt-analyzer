@@ -58,11 +58,11 @@ spark = ["pyspark>=4.2,<4.3", "delta-spark>=4.4"]
 receipt-analyzer = "receipt_analyzer.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product"
-Documentation = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product#readme"
-Repository = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product"
-Issues = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/issues"
-Changelog = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/messeb/lakehouse-receipt-analyzer"
+Documentation = "https://github.com/messeb/lakehouse-receipt-analyzer#readme"
+Repository = "https://github.com/messeb/lakehouse-receipt-analyzer"
+Issues = "https://github.com/messeb/lakehouse-receipt-analyzer/issues"
+Changelog = "https://github.com/messeb/lakehouse-receipt-analyzer/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.27"]

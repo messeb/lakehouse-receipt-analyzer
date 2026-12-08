@@ -67,7 +67,7 @@ managementPorts:
 support:
   - channel: issues
     tool: github
-    url: https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/issues
+    url: https://github.com/messeb/lakehouse-receipt-analyzer/issues
 
 team:
   name: receipt-analyzer

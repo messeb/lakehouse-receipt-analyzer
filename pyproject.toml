@@ -1,0 +1,136 @@
+[project]
+name = "receipt-analyzer"
+version = "0.1.0"
+description = "Receipt validation data product: upload a receipt, extract it with a vision LLM, classify it against time-range, grocery and hotel policies, and drive a payout workflow. Runs locally on DuckDB and on Databricks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sebastian Messingfeld" }]
+requires-python = ">=3.14"
+keywords = [
+  "receipts", "expense", "data-product", "medallion", "lakehouse", "duckdb", "databricks",
+  "llm", "document-ai", "streamlit", "odps", "odcs",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: SQL",
+  "Topic :: Office/Business :: Financial :: Accounting",
+  "Typing :: Typed",
+]
+dependencies = [
+  "duckdb>=2.0",
+  "sqlglot>=30.39",
+  "pydantic>=2.14",
+  "pydantic-settings>=2.16",
+  "pyyaml>=6.0",
+  "httpx>=0.29",
+  "openai>=3.66",
+  "pymupdf>=2.2",
+  "pillow>=13.0",
+  "typer>=0.29",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.68", "pandas>=3.1"]
+api = ["fastapi>=0.165", "uvicorn>=0.56", "python-multipart>=0.0.34"]
+databricks = ["databricks-sdk>=0.173", "databricks-sql-connector>=4.10"]
+ml = ["scikit-learn>=1.9"]
+all = ["receipt-analyzer[app,api,databricks,ml]"]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2",
+  "pytest-cov>=7.1",
+  "ruff>=0.17.6",
+  "mypy>=2.4",
+  "pre-commit>=4.7",
+  "types-PyYAML>=6.0.12",
+]
+# Local Spark + Delta to run the Databricks code path (SparkEngine, Delta UPDATE) in tests: `make test-spark`.
+spark = ["pyspark>=4.2,<4.3", "delta-spark>=4.4"]
+
+[project.scripts]
+receipt-analyzer = "receipt_analyzer.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product"
+Documentation = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product#readme"
+Repository = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product"
+Issues = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/issues"
+Changelog = "https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/receipt_analyzer"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not spark'"  # Spark tests: make test-spark
+markers = [
+  "spark: needs the spark dependency group and Java 17+ (make test-spark)",
+]
+
+[tool.coverage.run]
+source = ["receipt_analyzer"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
+
+[tool.ruff]
+line-length = 120
+# Syntax stays compatible with the Databricks runtimes (Apps: 3.11, serverless jobs: 3.12), which install this
+# package with --ignore-requires-python (docs/databricks.md). The project itself targets 3.14 only.
+target-version = "py311"
+src = ["src", "app"]
+extend-exclude = ["data", ".databricks", ".cache"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "N", "PTH", "C4", "PL", "S"]
+ignore = [
+  "E501",     # the formatter owns line length
+  "PLR0913",  # explicit keyword arguments are fine for service constructors
+  "PLR2004",  # thresholds live next to the rules that use them
+  "S608",     # SQL is assembled from module constants and validated identifiers only
+  "PLC0415",  # optional extras (openai, pymupdf, databricks-sdk, fastapi, sklearn) are imported lazily on purpose
+  "PLR0917",  # private helpers with positional args
+  "RUF001", "RUF002", "RUF003",  # German receipt words (ä, ö, ü, €) are intentional
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["receipt_analyzer"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "PLR2004", "S105", "S106", "PLC0415"]
+"databricks/notebooks/**/*.py" = ["F821", "E402", "I001", "PLC0415"]
+"app/**/*.py" = ["E402", "PLC0415"]
+
+[tool.mypy]
+python_version = "3.14"
+packages = ["receipt_analyzer"]
+mypy_path = "src"
+strict = true
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["fitz", "fitz.*", "databricks.*", "pyspark.*", "sklearn.*", "streamlit.*", "pandas.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# pymupdf and the Databricks SDK/connector ship partially untyped APIs
+module = ["receipt_analyzer.samples", "receipt_analyzer.extraction.*", "receipt_analyzer.storage.engines"]
+disallow_untyped_calls = false

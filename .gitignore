@@ -1,0 +1,43 @@
+# Local data: uploads, DuckDB, outbox. Receipts can contain personal data – never commit them.
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Vendored copies for the Databricks App (make app-vendor)
+app/receipt_analyzer/
+app/config/
+
+# Databricks CLI state (contains the workspace host and user)
+.databricks/
+.databrickscfg
+
+# Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp

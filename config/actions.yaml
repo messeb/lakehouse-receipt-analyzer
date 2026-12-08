@@ -1,0 +1,41 @@
+# Status-driven actions, executed by the dispatcher (`receipt-analyzer dispatch`, the
+# Databricks job `receipt_actions` every 5 minutes, or cron). One call per status change and
+# action; retried with exponential backoff; receivers get an `Idempotency-Key` header.
+# `${VAR}` / `${VAR:-default}` are read from the environment (Databricks: from secrets, see
+# databricks/notebooks/05_dispatch_actions.py). Schema: receipt_analyzer.actions.Action
+version: "1"
+
+defaults:
+  timeout_seconds: 10
+  max_attempts: 6
+  backoff_seconds: 60        # 1, 2, 4, 8, 16 minutes ...
+  max_backoff_seconds: 3600
+
+actions:
+  - name: payout
+    description: Pay the eligible amount (auto_validated, manual_validated).
+    on_status: [auto_validated, manual_validated]
+    kind: http
+    method: POST
+    url: ${PAYOUT_URL:-http://localhost:8000/mock/payout}
+    headers:
+      Authorization: Bearer ${PAYOUT_TOKEN:-dev-token}
+
+  - name: notify-reviewers
+    description: Tell the finance team a receipt waits for manual validation.
+    on_status: [manual_validation_needed]
+    kind: http
+    url: ${REVIEW_WEBHOOK_URL:-http://localhost:8000/mock/notify}
+
+  - name: notify-submitter
+    description: Tell the submitter about a rejection.
+    on_status: [auto_rejected, manual_rejected]
+    kind: http
+    url: ${SUBMITTER_WEBHOOK_URL:-http://localhost:8000/mock/notify}
+
+  - name: start-payout-job
+    description: Example for a Databricks job as the target (enable and set PAYOUT_JOB_ID).
+    enabled: false
+    on_status: [auto_validated, manual_validated]
+    kind: databricks_job
+    job_id: ${PAYOUT_JOB_ID}

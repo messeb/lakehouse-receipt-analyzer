@@ -1,0 +1,15 @@
+# Offline demo: actions are appended to data/outbox/actions.jsonl instead of calling endpoints.
+version: "1"
+actions:
+  - name: payout
+    on_status: [auto_validated, manual_validated]
+    kind: log
+    path: ${RA_DATA_DIR:-data}/outbox/payout.jsonl
+  - name: notify-reviewers
+    on_status: [manual_validation_needed]
+    kind: log
+    path: ${RA_DATA_DIR:-data}/outbox/notifications.jsonl
+  - name: notify-submitter
+    on_status: [auto_rejected, manual_rejected]
+    kind: log
+    path: ${RA_DATA_DIR:-data}/outbox/notifications.jsonl

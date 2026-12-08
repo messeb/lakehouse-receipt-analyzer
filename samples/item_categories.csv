@@ -1,0 +1,135 @@
+description,category
+Bio Bananen,FRUIT_VEGETABLES
+Bananen Chiquita 1kg,FRUIT_VEGETABLES
+Äpfel Elstar lose,FRUIT_VEGETABLES
+Apfel Pink Lady,FRUIT_VEGETABLES
+Rispentomaten 500g,FRUIT_VEGETABLES
+Salatgurke,FRUIT_VEGETABLES
+Paprika rot,FRUIT_VEGETABLES
+Kartoffeln festkochend 2kg,FRUIT_VEGETABLES
+Zwiebeln 1kg Netz,FRUIT_VEGETABLES
+Möhren Bund,FRUIT_VEGETABLES
+Heidelbeeren 125g,FRUIT_VEGETABLES
+Strawberries 400g,FRUIT_VEGETABLES
+Avocado Hass,FRUIT_VEGETABLES
+Champignons braun 250g,FRUIT_VEGETABLES
+Zitronen Netz,FRUIT_VEGETABLES
+Vollkornbrot geschnitten,BAKERY
+Brötchen Weizen,BAKERY
+Laugenbrezel,BAKERY
+Croissant Butter,BAKERY
+Toastbrot American Sandwich,BAKERY
+Sourdough loaf,BAKERY
+Bauernbrot 1kg,BAKERY
+Rosinenstuten,BAKERY
+Vollmilch 3.5% 1l,DAIRY
+H-Milch 1.5%,DAIRY
+Hafermilch Barista,DAIRY
+Joghurt Natur 500g,DAIRY
+Gouda jung Scheiben,DAIRY
+Butter Deutsche Markenbutter,DAIRY
+Quark Magerstufe,DAIRY
+Mozzarella 125g,DAIRY
+Greek yogurt,DAIRY
+Schlagsahne 200ml,DAIRY
+Hähnchenbrustfilet,MEAT_FISH
+Rinderhackfleisch 500g,MEAT_FISH
+Salami Scheiben,MEAT_FISH
+Lachsfilet TK,MEAT_FISH
+Kochschinken,MEAT_FISH
+Thunfisch in Öl,MEAT_FISH
+Bratwurst grob,MEAT_FISH
+Spaghetti No.5,PANTRY
+Penne Rigate 500g,PANTRY
+Basmati Reis 1kg,PANTRY
+Weizenmehl Type 405,PANTRY
+Zucker 1kg,PANTRY
+Rapsöl 1l,PANTRY
+Haferflocken zart,PANTRY
+Passierte Tomaten,PANTRY
+Eier Freiland 10er,PANTRY
+Honig Blüten,PANTRY
+Ketchup,PANTRY
+Kartoffelchips Paprika,SNACKS_SWEETS
+Zartbitter Schokolade,SNACKS_SWEETS
+Gummibärchen 200g,SNACKS_SWEETS
+Butterkekse,SNACKS_SWEETS
+Erdnüsse geröstet,SNACKS_SWEETS
+Müsliriegel Schoko,SNACKS_SWEETS
+Salzstangen,SNACKS_SWEETS
+Vanilleeis 1l,SNACKS_SWEETS
+Kaffee Bohnen 1kg,COFFEE_TEA
+Espresso gemahlen,COFFEE_TEA
+Kaffeepads Classic,COFFEE_TEA
+Grüner Tee 20 Btl,COFFEE_TEA
+Pfefferminztee,COFFEE_TEA
+Cappuccino to go,COFFEE_TEA
+Earl Grey tea bags,COFFEE_TEA
+Mineralwasser 6x1.5l,BEVERAGE_NON_ALCOHOLIC
+Sprudel classic,BEVERAGE_NON_ALCOHOLIC
+Apfelschorle 1l,BEVERAGE_NON_ALCOHOLIC
+Orangensaft 100%,BEVERAGE_NON_ALCOHOLIC
+Coca-Cola 1.5l,BEVERAGE_NON_ALCOHOLIC
+Club-Mate 0.5l,BEVERAGE_NON_ALCOHOLIC
+Alkoholfreies Weizen,BEVERAGE_NON_ALCOHOLIC
+Eistee Pfirsich,BEVERAGE_NON_ALCOHOLIC
+Still water 0.5l,BEVERAGE_NON_ALCOHOLIC
+Kölsch 6x0.33l,ALCOHOL
+Pils Kasten 20x0.5,ALCOHOL
+Rotwein Merlot trocken,ALCOHOL
+Weißwein Riesling,ALCOHOL
+Prosecco DOC,ALCOHOL
+Gin London Dry 0.7l,ALCOHOL
+Vodka 0.5l,ALCOHOL
+Weizenbier hell,ALCOHOL
+Aperol 1l,ALCOHOL
+Zigaretten 20 Stk,TOBACCO
+Tabak Drehtabak 30g,TOBACCO
+Pfand 0.25,DEPOSIT
+Leergut Rückgabe,DEPOSIT
+Einwegpfand,DEPOSIT
+Pfand Kasten,DEPOSIT
+Spülmittel Zitrone,HOUSEHOLD
+Küchenrolle 4er,HOUSEHOLD
+Müllbeutel 35l,HOUSEHOLD
+Toilettenpapier 8 Rollen,HOUSEHOLD
+Waschmittel Color,HOUSEHOLD
+Batterien AA 4er,HOUSEHOLD
+Duschgel Sport,PERSONAL_CARE
+Zahnpasta Sensitive,PERSONAL_CARE
+Shampoo Repair,PERSONAL_CARE
+Deo Spray,PERSONAL_CARE
+Pflaster Strips,PERSONAL_CARE
+Übernachtung Einzelzimmer,ACCOMMODATION
+Logis Doppelzimmer,ACCOMMODATION
+Room charge 2 nights,ACCOMMODATION
+Zimmer Superior inkl. MwSt,ACCOMMODATION
+Accommodation 3 nights,ACCOMMODATION
+Frühstücksbuffet,BREAKFAST
+Breakfast buffet,BREAKFAST
+Frühstück pro Person,BREAKFAST
+City Tax,CITY_TAX
+Kurtaxe,CITY_TAX
+Beherbergungssteuer 5%,CITY_TAX
+Kultur- und Tourismustaxe,CITY_TAX
+Minibar Getränke,MINIBAR
+Minibar snacks,MINIBAR
+Tiefgarage,PARKING
+Parking per day,PARKING
+Stellplatz Parkhaus,PARKING
+Taxi Fahrt,TRANSPORT
+Bahnticket ICE,TRANSPORT
+Uber trip,TRANSPORT
+Fahrkarte AB Tarif,TRANSPORT
+Trinkgeld,TIP
+Tip,TIP
+Rabatt 10%,DISCOUNT
+Coupon Treuepunkte,DISCOUNT
+Mittagsmenü,MEAL
+Burger mit Pommes,MEAL
+Pizza Margherita,MEAL
+Schnitzel Wiener Art,MEAL
+Spaghetti alle Vongole,MEAL
+Servicegebühr,SERVICE_FEE
+Service charge,SERVICE_FEE
+Bearbeitungsgebühr,SERVICE_FEE

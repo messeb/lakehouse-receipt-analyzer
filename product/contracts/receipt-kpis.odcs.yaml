@@ -1,0 +1,33 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: receipt-kpis-v1
+name: Receipt KPIs
+version: 1.0.0
+status: draft
+domain: finance-expenses
+dataProduct: receipt-analyzer
+description:
+  purpose: Operational and business KPIs of the product.
+schema:
+  - name: gold_daily_kpis
+    physicalName: gold_daily_kpis
+    physicalType: table
+    properties:
+      - { name: upload_date, logicalType: date, required: true, primaryKey: true }
+      - { name: receipts, logicalType: integer, required: true }
+      - { name: automation_rate, logicalType: number, description: "share of decided receipts closed without a human" }
+      - { name: payable_amount, logicalType: number }
+      - { name: p95_seconds_to_decision, logicalType: number }
+  - name: gold_policy_kpis
+    physicalName: gold_policy_kpis
+    physicalType: table
+    properties:
+      - { name: policy_id, logicalType: string, required: true, primaryKey: true }
+      - { name: receipts, logicalType: integer, required: true }
+      - { name: payable_amount, logicalType: number }
+  - name: gold_finding_counts
+    physicalName: gold_finding_counts
+    physicalType: table
+    description: Why receipts are rejected or sent to review, per policy (tuning input for rules and prompt).
+slaProperties:
+  - { property: frequency, value: 1, unit: d }

@@ -1,0 +1,63 @@
+# Open Data Contract Standard (Bitol ODCS): main output port.
+apiVersion: v3.2.0
+kind: DataContract
+id: receipt-decisions-v1
+name: Receipt decisions
+version: 1.0.0
+status: draft
+domain: finance-expenses
+dataProduct: receipt-analyzer
+description:
+  purpose: Which receipts are valid for which purpose, their workflow status and the amount to pay out.
+  usage: Payout systems pay `payable_amount` when `is_payable`; finance reviews `gold_review_queue`.
+  limitations: Rebuilt by the processing job; for real-time status use GET /receipts/{id} or the status events.
+servers:
+  - { server: local, type: duckdb, database: data/receipts.duckdb }
+  - { server: databricks, type: databricks, catalog: main, schema: receipts }
+schema:
+  - name: gold_receipts
+    physicalName: gold_receipts
+    physicalType: table
+    description: One row per receipt.
+    properties:
+      - { name: receipt_id, logicalType: string, required: true, primaryKey: true, unique: true }
+      - { name: uploaded_at, logicalType: timestamp, required: true }
+      - { name: submitted_by, logicalType: string, classification: confidential }
+      - { name: policy_id, logicalType: string, description: Policy the decision was made for }
+      - name: status
+        logicalType: string
+        required: true
+        description: Current workflow status
+        quality:
+          - type: sql
+            description: only known statuses
+            query: >
+              SELECT count(*) FROM gold_receipts WHERE status NOT IN ('in_progress', 'auto_validated',
+              'manual_validation_needed', 'manual_validated', 'auto_rejected', 'manual_rejected')
+            mustBe: 0
+      - { name: is_payable, logicalType: boolean, required: true, description: "status in (auto_validated, manual_validated)" }
+      - { name: payable_amount, logicalType: number, physicalType: "DECIMAL(12,2)", required: true, description: Amount to pay; 0 unless payable }
+      - { name: claimed_amount, logicalType: number, physicalType: "DECIMAL(12,2)", description: Total printed on the receipt }
+      - { name: currency, logicalType: string, description: ISO 4217 }
+      - { name: receipt_type, logicalType: string, description: "GROCERY | HOTEL | RESTAURANT | TRANSPORT | OTHER" }
+      - { name: retailer_name, logicalType: string }
+      - { name: purchase_date, logicalType: date }
+      - { name: stay_start, logicalType: date }
+      - { name: stay_end, logicalType: date }
+      - { name: confidence, logicalType: number, description: Model self-reported confidence 0..1 }
+      - { name: decision_outcome, logicalType: string, description: Latest decision (rules or manual) }
+      - { name: findings_json, logicalType: string, description: "JSON array of {code, severity, message}" }
+      - { name: seconds_to_first_decision, logicalType: integer }
+    quality:
+      - { rule: duplicateCount, column: receipt_id, mustBe: 0, dimension: uniqueness }
+      - type: sql
+        dimension: accuracy
+        description: payable receipts have a positive amount
+        query: SELECT count(*) FROM gold_receipts WHERE is_payable AND payable_amount <= 0
+        mustBe: 0
+slaProperties:
+  - { property: latency, value: 30, unit: s, description: "p95 upload → decision, direct (sync) mode" }
+  - { property: latency, value: 10, unit: m, description: "p95 upload → decision, async mode" }
+  - { property: frequency, value: 5, unit: m, description: action dispatcher cadence }
+  - { property: availability, value: 99.5, unit: percent }
+  - { property: retention, value: 10, unit: y }

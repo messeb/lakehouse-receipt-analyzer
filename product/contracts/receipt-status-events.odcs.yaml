@@ -1,0 +1,34 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: receipt-status-events-v1
+name: Receipt status events
+version: 1.0.0
+status: draft
+domain: finance-expenses
+dataProduct: receipt-analyzer
+description:
+  purpose: Every status change of every receipt, in order. Source of the action dispatcher (webhooks).
+  usage: Subscribe via config/actions.yaml or read ops_receipt_status_events incrementally by created_at.
+schema:
+  - name: ops_receipt_status_events
+    physicalName: ops_receipt_status_events
+    physicalType: table
+    properties:
+      - { name: event_id, logicalType: string, required: true, primaryKey: true, description: Idempotency key for receivers (with the action name) }
+      - { name: receipt_id, logicalType: string, required: true }
+      - { name: version, logicalType: integer, required: true, description: 1, 2, 3 … per receipt, no gaps }
+      - { name: from_status, logicalType: string }
+      - { name: to_status, logicalType: string, required: true }
+      - { name: actor, logicalType: string, required: true, description: "system:<component> or user:<name>" }
+      - { name: comment, logicalType: string }
+      - { name: created_at, logicalType: timestamp, required: true }
+    quality:
+      - type: sql
+        dimension: consistency
+        description: event versions match the current state version
+        query: >
+          SELECT count(*) FROM ops_receipt_state s JOIN (SELECT receipt_id, max(version) v FROM
+          ops_receipt_status_events GROUP BY receipt_id) e USING (receipt_id) WHERE e.v <> s.version
+        mustBe: 0
+slaProperties:
+  - { property: latency, value: 5, unit: m, description: status change → webhook call (dispatcher cadence) }

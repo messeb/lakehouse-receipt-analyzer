@@ -1,0 +1,32 @@
+# Open Data Contract Standard (Bitol ODCS): input port contract.
+apiVersion: v3.2.0
+kind: DataContract
+id: receipt-uploads-v1
+name: Receipt uploads
+version: 1.0.0
+status: draft
+domain: finance-expenses
+dataProduct: receipt-analyzer
+description:
+  purpose: What a client must send to submit a receipt.
+  usage: POST /receipts (multipart), the Streamlit uploader or a file in /Volumes/<catalog>/<schema>/landing/inbox/.
+  limitations: One receipt per file; PDFs are read up to 3 pages; max 15 MB.
+schema:
+  - name: bronze_receipt_uploads
+    physicalName: bronze_receipt_uploads
+    physicalType: table
+    description: Raw uploads, append-only.
+    properties:
+      - { name: receipt_id, logicalType: string, required: true, primaryKey: true, description: UUID assigned on upload }
+      - { name: file_uri, logicalType: string, required: true, description: Location of the original file }
+      - { name: file_name, logicalType: string, required: true }
+      - { name: content_type, logicalType: string, required: true, description: "image/png | image/jpeg | image/webp | application/pdf" }
+      - { name: file_sha256, logicalType: string, required: true, description: Used to reject duplicate submissions }
+      - { name: file_size_bytes, logicalType: integer, required: true }
+      - { name: submitted_by, logicalType: string, classification: confidential, description: Person who submitted the receipt }
+      - { name: policy_id, logicalType: string, description: Requested purpose; empty = auto-match }
+      - { name: processing_mode, logicalType: string, required: true, description: "sync | async" }
+      - { name: source, logicalType: string, required: true, description: "streamlit | api | cli | volume" }
+      - { name: uploaded_at, logicalType: timestamp, required: true }
+slaProperties:
+  - { property: retention, value: 10, unit: y, element: bronze_receipt_uploads.uploaded_at }

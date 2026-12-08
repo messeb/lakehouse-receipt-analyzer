@@ -1,0 +1,76 @@
+# Open Data Product Standard (Bitol ODPS) descriptor of the Receipt Analyzer data product.
+# Served by the discovery port: GET /products
+apiVersion: v1.1.0
+kind: DataProduct
+id: receipt-analyzer
+name: Receipt Analyzer
+version: 0.1.0
+status: draft            # proposed → draft → active → deprecated → retired
+domain: finance-expenses
+tenant: messeb
+tags: [receipts, expenses, reimbursement, document-ai, llm, medallion]
+description:
+  purpose: >
+    Turn uploaded receipts (photos, scans, PDFs) into trustworthy reimbursement decisions:
+    is the receipt valid for a time range, for the allowed groceries, or as a hotel stay,
+    and how much can be paid out automatically.
+  usage: >
+    Submit receipts through the Streamlit app, the REST API or the landing volume. Consume
+    decisions and statuses from the `receipts` output port (gold_receipts) or react to status
+    changes through the configured actions (payout, notifications).
+  limitations: >
+    Extraction quality depends on the vision model and the image. Decisions below the
+    confidence threshold or above the approval limit always go to a human. Policies are
+    examples (config/policies.yaml) and must be adapted to the organisation's expense rules.
+productCreatedTs: "2026-12-08T00:00:00Z"
+
+inputPorts:
+  - name: receipt-uploads
+    version: 1.0.0
+    contractId: receipt-uploads-v1
+    description: Files submitted via Streamlit, REST (POST /receipts) or the landing volume inbox.
+
+outputPorts:
+  - name: receipts
+    description: One row per receipt with classification, current status and payable amount.
+    type: tables
+    version: 1.0.0
+    contractId: receipt-decisions-v1
+  - name: status-events
+    description: Append-only status event log; also delivered as webhooks by the action dispatcher.
+    type: tables
+    version: 1.0.0
+    contractId: receipt-status-events-v1
+  - name: kpis
+    description: Daily and per-policy KPIs (volume, automation rate, payout, decision latency).
+    type: tables
+    version: 1.0.0
+    contractId: receipt-kpis-v1
+
+managementPorts:
+  - name: discovery
+    content: discoverability
+    type: rest
+    url: /products
+    description: ODPS descriptor (/products), ODCS contracts (/contracts), policies (/policies)
+  - name: observability
+    content: observability
+    type: rest
+    url: /quality
+    description: Data quality results (/quality), service levels (/service-levels), user activities (/user-activities)
+  - name: control
+    content: control
+    type: rest
+    url: /pipelines
+    description: Run the worker, the action dispatcher or the medallion rebuild (/pipelines/{name}/run)
+
+support:
+  - channel: issues
+    tool: github
+    url: https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/issues
+
+team:
+  name: receipt-analyzer
+  members:
+    - username: messeb
+      role: owner

@@ -1,0 +1,54 @@
+{
+  "samples": [
+    {
+      "file": "grocery-offsite-ok.png",
+      "policy_id": "team-offsite-groceries",
+      "expected_status": "auto_validated"
+    },
+    {
+      "file": "grocery-offsite-with-beer.png",
+      "policy_id": "team-offsite-groceries",
+      "expected_status": "auto_validated"
+    },
+    {
+      "file": "grocery-outside-range.png",
+      "policy_id": "team-offsite-groceries",
+      "expected_status": "auto_rejected"
+    },
+    {
+      "file": "grocery-office-fruit-coffee.png",
+      "policy_id": "office-fruit-and-coffee",
+      "expected_status": "manual_validation_needed"
+    },
+    {
+      "file": "hotel-business-trip-ok.png",
+      "policy_id": "business-trip-hotel",
+      "expected_status": "auto_validated"
+    },
+    {
+      "file": "hotel-over-nightly-cap.pdf",
+      "policy_id": "business-trip-hotel",
+      "expected_status": "manual_validation_needed"
+    },
+    {
+      "file": "hotel-missing-dates.png",
+      "policy_id": "business-trip-hotel",
+      "expected_status": "manual_validation_needed"
+    },
+    {
+      "file": "not-a-receipt-brochure.png",
+      "policy_id": null,
+      "expected_status": "auto_rejected"
+    },
+    {
+      "file": "grocery-blurry-low-confidence.png",
+      "policy_id": "team-offsite-groceries",
+      "expected_status": "manual_validation_needed"
+    },
+    {
+      "file": "restaurant-conference-dinner.png",
+      "policy_id": "berlin-conference-2026",
+      "expected_status": "auto_validated"
+    }
+  ]
+}

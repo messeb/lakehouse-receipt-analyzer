@@ -1,0 +1,19 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Backend
+      options: [local (DuckDB), Databricks]
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (no real receipts or personal data, please)

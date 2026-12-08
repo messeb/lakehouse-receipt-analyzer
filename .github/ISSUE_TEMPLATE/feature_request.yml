@@ -1,0 +1,10 @@
+name: Feature or policy request
+description: A new purpose/policy, consumer or capability
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Which consumer needs what, and why?
+    validations:
+      required: true

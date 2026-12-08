@@ -52,7 +52,7 @@ dev = [
   "types-PyYAML>=6.0.12",
 ]
 # Local Spark + Delta to run the Databricks code path (SparkEngine, Delta UPDATE) in tests: `make test-spark`.
-spark = ["pyspark>=4.2,<4.3", "delta-spark>=4.4"]
+spark = ["pyspark>=4.2,<4.4", "delta-spark>=4.4"]
 
 [project.scripts]
 receipt-analyzer = "receipt_analyzer.cli:app"

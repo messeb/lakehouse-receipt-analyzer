@@ -1,0 +1,214 @@
+# Databricks Asset Bundle for the Receipt Analyzer data product.
+#
+#   make bundle-validate TARGET=dev
+#   make bundle-deploy   TARGET=dev     # vendors the package into app/, then deploys
+#   databricks bundle run -t dev receipt_processing
+#   databricks bundle run -t dev receipt_app
+#
+# Nothing here contains a workspace host: the CLI takes it from DATABRICKS_HOST or your
+# auth profile (`databricks auth login --host <url>`). See docs/databricks.md.
+
+bundle:
+  name: receipt_analyzer
+
+sync:
+  include:
+    - app/receipt_analyzer/**   # vendored copy for the Databricks App (gitignored)
+    - app/config/**
+  exclude:
+    - data/**
+    - .venv/**
+    - "**/__pycache__/**"
+    - "**/*.duckdb"
+    - "**/*.parquet"
+    - .pytest_cache/**
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the product
+    default: main
+  schema:
+    description: Schema for bronze/ops/silver/gold tables and the landing volume
+    default: receipts
+  landing_volume:
+    description: Managed volume that receives uploaded receipts
+    default: landing
+  serving_endpoint:
+    description: Vision-capable Model Serving endpoint (Foundation Model API or external model)
+    default: databricks-claude-sonnet-4-5
+  secret_scope:
+    description: Secret scope with endpoint URLs and tokens for the action dispatcher
+    default: receipt-analyzer
+  warehouse_id:
+    description: SQL warehouse used by the app
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  dev:
+    mode: development     # resources get a "[dev <user>]" prefix, schedules and triggers are paused
+    default: true
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      user_name: ${workspace.current_user.userName}
+
+resources:
+  schemas:
+    receipts:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Receipt Analyzer data product (bronze, ops, silver, gold)
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.receipts.name}
+      name: ${var.landing_volume}
+      volume_type: MANAGED
+      comment: Uploaded receipts (images, PDFs); inbox/ for files dropped in directly
+
+  jobs:
+    # Async path + medallion refresh. Starts when a file arrives in the landing volume
+    # (Streamlit/App uploads or files dropped into landing/inbox/), or on demand with a receipt_id.
+    receipt_processing:
+      name: receipt_processing
+      description: Process in_progress receipts (LLM + rules), rebuild silver/gold, check data quality
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/${var.catalog}/${var.schema}/${var.landing_volume}/
+          min_time_between_triggers_seconds: 60
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: landing_volume
+          default: ${var.landing_volume}
+        - name: serving_endpoint
+          default: ${var.serving_endpoint}
+        - name: extractor
+          default: databricks
+        - name: receipt_id
+          default: ""
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ./databricks/notebooks/00_setup.py
+        - task_key: process
+          depends_on: [{ task_key: setup }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_process_receipts.py
+        - task_key: silver
+          depends_on: [{ task_key: process }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/02_silver.py
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_gold.py
+        - task_key: data_quality
+          depends_on: [{ task_key: gold }]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_data_quality.py
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+    # Cron-style action dispatcher: payout / notifications per status change.
+    receipt_actions:
+      name: receipt_actions
+      description: Call the configured endpoints for receipt status changes (every 5 minutes)
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0/5 * * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: landing_volume
+          default: ${var.landing_volume}
+        - name: secret_scope
+          default: ${var.secret_scope}
+        - name: dry_run
+          default: "false"
+      tasks:
+        - task_key: dispatch
+          notebook_task:
+            notebook_path: ./databricks/notebooks/05_dispatch_actions.py
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+    # Optional: SQL-only extraction with ai_parse_document + ai_query for backfills and model comparison.
+    receipt_ai_functions_batch:
+      name: receipt_ai_functions_batch
+      description: Batch extraction with Databricks AI Functions, compared with the production extraction
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: landing_volume
+          default: ${var.landing_volume}
+        - name: serving_endpoint
+          default: ${var.serving_endpoint}
+      tasks:
+        - task_key: ai_functions
+          notebook_task:
+            notebook_path: ./databricks/notebooks/10_ai_functions_batch.py
+
+  apps:
+    receipt_app:
+      name: receipt-analyzer
+      description: Upload receipts, see the classification, review the manual queue
+      source_code_path: ./app
+      config:
+        command: ["streamlit", "run", "app.py"]
+        env:
+          - name: RA_BACKEND
+            value: databricks
+          - name: RA_EXTRACTOR
+            value: databricks
+          - name: RA_ASYNC_TRIGGER
+            value: worker
+          - name: RA_CATALOG
+            value: ${var.catalog}
+          - name: RA_SCHEMA
+            value: ${var.schema}
+          - name: RA_LANDING_VOLUME
+            value: ${var.landing_volume}
+          - name: RA_SERVING_ENDPOINT
+            valueFrom: serving-endpoint
+          - name: DATABRICKS_WAREHOUSE_ID
+            valueFrom: sql-warehouse
+          - name: RA_POLICIES_FILE
+            value: config/policies.yaml
+          - name: RA_ACTIONS_FILE
+            value: config/actions.yaml
+      resources:
+        - name: sql-warehouse
+          description: Reads and writes the receipt tables
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: serving-endpoint
+          description: Vision LLM for direct (sync) classification
+          serving_endpoint:
+            name: ${var.serving_endpoint}
+            permission: CAN_QUERY
+        - name: landing-volume
+          description: Upload target for receipts
+          uc_securable:
+            securable_full_name: ${var.catalog}.${var.schema}.${var.landing_volume}
+            securable_type: VOLUME
+            permission: WRITE_VOLUME

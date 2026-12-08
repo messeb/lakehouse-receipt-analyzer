@@ -1,0 +1,30 @@
+# Databricks App definition (deployed by databricks.yml; source = this folder plus the
+# vendored package copied by `make app-vendor`).
+command:
+  - streamlit
+  - run
+  - app.py
+  - --server.headless
+  - "true"
+  - --browser.gatherUsageStats
+  - "false"
+
+env:
+  - name: RA_BACKEND
+    value: databricks
+  - name: RA_EXTRACTOR
+    value: databricks
+  - name: RA_ASYNC_TRIGGER
+    value: worker            # the file-arrival job processes async uploads; use `job` + RA_PROCESSING_JOB_ID for run_now
+  - name: RA_CATALOG
+    value: main              # overridden per target by resources.apps.receipt_app.config in databricks.yml
+  - name: RA_SCHEMA
+    value: receipts
+  - name: RA_SERVING_ENDPOINT
+    valueFrom: serving-endpoint
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: RA_POLICIES_FILE
+    value: config/policies.yaml
+  - name: RA_ACTIONS_FILE
+    value: config/actions.yaml

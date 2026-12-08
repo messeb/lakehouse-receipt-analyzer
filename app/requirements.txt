@@ -1,0 +1,15 @@
+# Runtime dependencies of the Databricks App (default runtime: Python 3.11). Keep in sync with pyproject.toml.
+streamlit>=1.68
+pandas>=3.1
+pydantic>=2.14
+pydantic-settings>=2.16
+pyyaml>=6.0
+httpx>=0.29
+openai>=3.66
+pymupdf>=2.2
+pillow>=13.0
+sqlglot>=30.39
+duckdb>=2.0
+typer>=0.29
+databricks-sdk>=0.173
+databricks-sql-connector>=4.10

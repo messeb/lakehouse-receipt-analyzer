@@ -26,7 +26,7 @@ The stack:
 - pytest, with about 90 % coverage
 - pre-commit
 - GitHub Actions: lint and types, tests, a Spark + Delta job and a build
-- Dependabot
+- Dependabot: one weekly pull request for every dependency (uv, the app's `requirements.txt`, GitHub Actions, pre-commit hooks)
 
 All settings are environment variables with the `RA_` prefix; see [`.env.example`](../.env.example) and
 [`settings.py`](../src/receipt_analyzer/settings.py).

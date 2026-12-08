@@ -1,0 +1,117 @@
+# Deploying to Databricks
+
+Everything Databricks-specific is in `databricks.yml` (Databricks Asset Bundle), `databricks/notebooks/` and
+`app/`. The bundle has never been deployed from this repository's CI: no workspace is connected. Run
+`make bundle-validate` against your workspace first.
+
+## What gets deployed
+
+| Resource | Name | Purpose |
+|---|---|---|
+| schema | `${catalog}.${schema}` (default `main.receipts`) | bronze, ops, silver and gold tables |
+| volume | `${catalog}.${schema}.landing` | uploaded receipts; `inbox/` for files dropped in directly |
+| job | `receipt_processing` | **file-arrival trigger** on the volume: setup → process (LLM + rules) → silver → gold → data quality |
+| job | `receipt_actions` | **every 5 minutes**: call the payout and notification endpoints per status change |
+| job | `receipt_ai_functions_batch` | optional: SQL-only extraction with `ai_parse_document` + `ai_query`, compared with production |
+| app | `receipt-analyzer` | the Streamlit UI (upload, sync/async, review queue, operations) |
+
+In the `dev` target, resources get a `[dev <user>]` prefix and triggers and schedules are paused (development
+mode). In `prod`, they run.
+
+## Prerequisites
+
+* Unity Catalog enabled, plus a catalog you can create schemas in (or set `--var catalog=...`).
+* A **vision-capable** Model Serving endpoint. This means a Foundation Model API pay-per-token model that
+  accepts images, or an external model endpoint (OpenAI, Anthropic, Azure OpenAI). Set it with
+  `--var serving_endpoint=<name>`. Check which models in your region accept image input and structured outputs.
+* A SQL warehouse for the app (the default lookup is `Serverless Starter Warehouse`; override `warehouse_id`).
+* Databricks CLI ≥ 0.250 and authentication: `databricks auth login --host https://<workspace>`.
+
+## Python runtime
+
+The project targets **Python 3.14** (`requires-python = ">=3.14"`). The Databricks runtimes are older:
+
+* serverless jobs run Python 3.12,
+* Databricks Apps default to Python 3.11.
+
+CI compiles the shared code with Python 3.11 and 3.12 to keep it runnable there. The notebooks install the
+package with `%pip install --ignore-requires-python ../..`. Once your workspace offers a Python 3.14 runtime
+(or an App pinned to 3.14 through uv), drop the flag. Check the current runtime versions in the Databricks
+release notes for serverless environments and Apps.
+
+## Deploy
+
+```bash
+make bundle-validate TARGET=dev
+```
+
+```bash
+make bundle-deploy TARGET=dev
+```
+
+```bash
+databricks bundle run -t dev receipt_processing   # creates the tables once (task 00_setup)
+```
+
+```bash
+databricks bundle run -t dev receipt_app          # start the app
+```
+
+`make bundle-deploy` first runs `make app-vendor`. This copies `src/receipt_analyzer` and `config/` into
+`app/` (both gitignored), because a Databricks App only ships its own folder. The notebooks install the
+package from the bundle root with `%pip install ../..`.
+
+## Permissions
+
+The app runs as its own **service principal**. The bundle grants it the warehouse (`CAN_USE`), the serving
+endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). It also needs table access in the schema:
+
+```sql
+GRANT USE CATALOG ON CATALOG main TO `<app-service-principal-application-id>`;
+GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA main.receipts TO `<app-service-principal-application-id>`;
+GRANT READ VOLUME, WRITE VOLUME ON VOLUME main.receipts.landing TO `<app-service-principal-application-id>`;
+```
+
+App users who review receipts are identified by the `X-Forwarded-Email` header that Databricks Apps sets.
+Restrict who can open the app with the app's permissions (`CAN_USE`).
+
+## Secrets for the action endpoints
+
+The `receipt_actions` job exports every key of the secret scope (`--var secret_scope`, default
+`receipt-analyzer`) as an environment variable. `${PAYOUT_TOKEN}` in `config/actions.yaml` then resolves to the
+secret of that name:
+
+```bash
+databricks secrets create-scope receipt-analyzer
+```
+
+```bash
+databricks secrets put-secret receipt-analyzer PAYOUT_URL --string-value https://payments.example.com/api/payouts
+```
+
+```bash
+databricks secrets put-secret receipt-analyzer PAYOUT_TOKEN
+```
+
+Without the scope, the defaults in `actions.yaml` apply, which are the local mock endpoints. Disable or
+change the actions before you deploy to `prod`. To start a Databricks job instead of calling HTTP (for
+example an existing payout workflow), enable `start-payout-job` and set `PAYOUT_JOB_ID`.
+
+## Async processing on Databricks
+
+* Uploads through the app land in the volume. The **file-arrival trigger** starts `receipt_processing` within
+  about a minute; it is queued and never runs twice in parallel.
+* Files copied straight into `/Volumes/<catalog>/<schema>/landing/inbox/`, by an SFTP drop or an
+  email-to-volume integration, are registered as uploads by the same job. This is the batch input channel.
+* For lower latency, set `RA_ASYNC_TRIGGER=job` and `RA_PROCESSING_JOB_ID=<job id>` in the app environment.
+  The app then calls `jobs.run_now(receipt_id=...)` right after the upload.
+* Direct (sync) mode calls the serving endpoint from the app itself; no job is involved.
+
+## Cost notes
+
+* The processing job runs only on file arrival and is short. Use serverless jobs compute, or a small
+  single-node job cluster.
+* `receipt_actions` runs every 5 minutes, about 288 runs a day. If payouts are not time-critical, change the
+  cron to hourly, or run the dispatcher as a step at the end of `receipt_processing`.
+* LLM cost is about one request per receipt (plus re-runs). Watch `input_tokens` and `output_tokens` in
+  `bronze_receipt_extractions`.

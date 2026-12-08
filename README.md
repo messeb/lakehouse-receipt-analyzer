@@ -1,0 +1,279 @@
+<p align="center">
+  <img src="docs/images/social-preview.png" alt="Receipt Analyzer: upload a receipt, get a reimbursement decision in seconds" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/actions/workflows/ci.yml"><img src="https://github.com/messeb/2026-12-08-receipt-analyzer-data-product/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
+  <img src="https://img.shields.io/badge/uv-managed-DE5FE9" alt="uv">
+  <img src="https://img.shields.io/badge/Databricks-Bundle%20%C2%B7%20Jobs%20%C2%B7%20App-FF3621?logo=databricks&logoColor=white" alt="Databricks">
+  <img src="https://img.shields.io/badge/DuckDB-local-FFF000?logo=duckdb&logoColor=black" alt="DuckDB">
+  <img src="https://img.shields.io/badge/data%20product-ODPS%20%C2%B7%20ODCS-0b8a6a" alt="ODPS / ODCS">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+</p>
+
+# Receipt Analyzer
+
+**An end-to-end data product that turns receipt photos into reimbursement decisions.** Employees upload a
+receipt. A vision LLM reads it, and versioned business rules decide whether it is valid for a purpose:
+
+- a **time range**,
+- **specific groceries**,
+- a **hotel stay**.
+
+The rules also decide **how much to pay out**. Clear cases are approved or rejected automatically. Everything
+else lands in a review queue for finance. Every status change can call your payout service, Slack or an
+existing Databricks job.
+
+It runs on your laptop with DuckDB, offline in five minutes, and deploys to **Databricks** with one
+command: Unity Catalog, Model Serving, file-arrival jobs, a scheduled dispatcher and a Databricks App.
+Both run the same code and the same SQL.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/app-submit.png" alt="Submit a receipt and get a direct decision"><br><sub><b>Direct decision.</b> The beer is dropped, the rest is paid automatically.</sub></td>
+    <td width="50%"><img src="docs/images/app-review.png" alt="Review queue"><br><sub><b>Human in the loop.</b> A blurry photo goes to finance with the model's reading.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/app-receipts.png" alt="Receipts with extraction and findings"><br><sub><b>Explainable.</b> Every decision shows its items, findings and history.</sub></td>
+    <td width="50%"><img src="docs/images/app-operations.png" alt="Operations dashboard"><br><sub><b>Operable.</b> Automation rate, payout, why receipts need a human, and action runs.</sub></td>
+  </tr>
+</table>
+
+## What you get
+
+| | |
+|---|---|
+| 📤 **Three ways in** | Streamlit / Databricks App, REST API (`sync` → 200 with the decision, `async` → 202 + polling), or files dropped into a Unity Catalog volume |
+| 👁️ **LLM extraction** | Vision model with a strict JSON schema; works with OpenAI, any OpenAI-compatible server (Ollama, vLLM, Azure) or a Databricks Model Serving endpoint |
+| 📐 **Deterministic decisions** | Versioned rules over [`config/policies.yaml`](config/policies.yaml): time ranges, item categories or allowlists, nightly caps, approval limits, duplicates, confidence |
+| 🔁 **Six-status workflow** | `in_progress` → `auto_validated` · `manual_validation_needed` · `auto_rejected` → `manual_validated` · `manual_rejected`, with event log, optimistic locking and processing leases |
+| 💸 **Status-driven actions** | A cron dispatcher calls your endpoints (or Databricks jobs) per status change, with idempotency keys, retries and backoff |
+| 🥇 **Medallion layers** | bronze → ops → silver → gold, written once in Databricks SQL and transpiled to DuckDB |
+| 📜 **A real data product** | [ODPS](product/odps.yaml) descriptor, [ODCS contracts](product/contracts/) per port, Data QoS checks, discovery, observability and control endpoints |
+| ✅ **Tested both ways** | Unit and integration tests on DuckDB, plus the Databricks code path on local Spark + Delta in CI |
+
+### Why it's built this way
+
+- **The LLM reads, the rules decide.** Money is never decided by a prompt. Every decision stores its rules,
+  prompt, model and policy version, plus a list of findings. A classical ML baseline was evaluated and
+  rejected; see [ADR 0001](docs/adr/0001-llm-extraction-with-deterministic-rules.md).
+- **Automation proposes, humans approve the irreversible.** Low confidence, high amounts, unknown items or
+  model errors always go to a person.
+- **Production patterns, not demo shortcuts.** The action dispatcher works as a transactional outbox: only
+  the *current* status triggers actions, and each action runs at most once per change. Status changes use
+  compare-and-set, workers take leases, and stuck receipts fall back to manual review.
+
+```mermaid
+flowchart LR
+  U["📤 Upload<br/>App · REST · Volume"] --> X["👁️ Vision LLM<br/>strict JSON"]
+  X --> R["📐 Policy rules<br/>versioned"]
+  R --> S{{"Status"}}
+  S -->|auto_validated / manual_validated| P["💸 Payout webhook / job"]
+  S -->|manual_validation_needed| H["🧑‍⚖️ Review queue"]
+  H --> S
+  S -.-> G[("🥇 gold tables<br/>KPIs · contracts")]
+```
+
+---
+
+## Run it locally
+
+You need [uv](https://docs.astral.sh/uv/). Python 3.14 is installed by uv if missing. No API key is
+needed: the default `fixture` extractor reads the ground truth embedded in the bundled synthetic
+receipts, so everything below runs offline and deterministically.
+
+```bash
+git clone https://github.com/messeb/2026-12-08-receipt-analyzer-data-product.git receipt-analyzer
+```
+
+```bash
+cd receipt-analyzer && make setup
+```
+
+```bash
+make demo
+```
+
+`make demo` classifies the ten sample receipts, builds silver and gold, fires the actions and runs the
+data quality checks:
+
+```
+✓ grocery-offsite-ok.png               auto_validated
+✓ grocery-offsite-with-beer.png        auto_validated             ITEMS_EXCLUDED
+✓ grocery-outside-range.png            auto_rejected              OUTSIDE_TIME_RANGE
+✓ grocery-office-fruit-coffee.png      manual_validation_needed   ITEMS_EXCLUDED
+✓ hotel-business-trip-ok.png           auto_validated             ITEMS_EXCLUDED
+✓ hotel-over-nightly-cap.pdf           manual_validation_needed   OVER_NIGHTLY_CAP
+✓ hotel-missing-dates.png              manual_validation_needed   STAY_DATES_MISSING
+✓ not-a-receipt-brochure.png           auto_rejected              NOT_A_RECEIPT
+✓ grocery-blurry-low-confidence.png    manual_validation_needed   LOW_CONFIDENCE
+✓ restaurant-conference-dinner.png     auto_validated             ITEMS_EXCLUDED
+...
+quality: all checks passed
+```
+
+Then open the app or the API:
+
+```bash
+make app          # Streamlit on http://localhost:8501
+```
+
+```bash
+make api          # REST API + management endpoints on http://localhost:8000/docs
+```
+
+For async uploads and the cron-style actions, run these next to the app:
+
+```bash
+make worker       # processes async uploads
+```
+
+```bash
+make dispatch     # calls the action endpoints every 60 s
+```
+
+**Real receipts.** Copy `.env.example` to `.env`, set `RA_EXTRACTOR=openai` and `OPENAI_API_KEY`, or
+`RA_OPENAI_BASE_URL` for a local Ollama or vLLM:
+
+```bash
+uv run receipt-analyzer submit ~/Downloads/receipt.jpg --policy business-trip-hotel --user jana
+```
+
+More in [docs/usage.md](docs/usage.md): the app tabs, every API endpoint, the CLI and SQL on the output
+tables.
+
+---
+
+## Deploy on Databricks
+
+Everything Databricks-specific is one [Asset Bundle](databricks.yml) with notebooks in
+[`databricks/notebooks/`](databricks/notebooks). Locally and on Databricks it is the same package, the
+same SQL and the same rules; only the engine changes.
+
+| | Local | Databricks |
+|---|---|---|
+| Tables | DuckDB file | Delta tables in `<catalog>.<schema>` (Unity Catalog) |
+| Receipt files | `data/landing/` | managed volume `/Volumes/<catalog>/<schema>/landing` |
+| Vision LLM | OpenAI-compatible API | Model Serving endpoint |
+| Async processing | worker thread / `make worker` | job `receipt_processing`, **file-arrival trigger** |
+| Actions (cron) | `make dispatch` / system cron | job `receipt_actions`, **every 5 minutes**, secrets from a secret scope |
+| UI | `make app` | Databricks App `receipt-analyzer` with SSO |
+
+### 1. Prerequisites
+
+* A workspace with Unity Catalog, and a catalog you can create a schema in.
+* A **vision-capable** serving endpoint: a Foundation Model API model that accepts images, or an external
+  model (OpenAI, Anthropic, Azure OpenAI).
+* A SQL warehouse for the app.
+* The Databricks CLI, logged in:
+
+```bash
+databricks auth login --host https://<your-workspace>
+```
+
+### 2. Deploy
+
+```bash
+make bundle-deploy TARGET=dev
+```
+
+This deploys:
+
+- the schema and the landing volume,
+- the processing job (setup → LLM + rules → silver → gold → data quality),
+- the actions job,
+- an optional AI Functions batch job,
+- the app.
+
+Override the defaults with bundle variables, for example
+`databricks bundle deploy -t dev --var catalog=finance --var serving_endpoint=<endpoint>`.
+
+### 3. Create the tables and start the app
+
+```bash
+databricks bundle run -t dev receipt_processing
+```
+
+```bash
+databricks bundle run -t dev receipt_app
+```
+
+### 4. Connect the actions
+
+Put endpoint URLs and tokens into a secret scope. The actions job exports them as environment variables
+for [`config/actions.yaml`](config/actions.yaml):
+
+```bash
+databricks secrets create-scope receipt-analyzer
+```
+
+```bash
+databricks secrets put-secret receipt-analyzer PAYOUT_URL --string-value https://payments.example.com/api/payouts
+```
+
+```bash
+databricks secrets put-secret receipt-analyzer PAYOUT_TOKEN
+```
+
+### 5. Grant access
+
+Grant the app's service principal access to the schema:
+
+```sql
+GRANT USE CATALOG ON CATALOG main TO `<app-service-principal>`;
+GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA main.receipts TO `<app-service-principal>`;
+```
+
+Grant your consumers `SELECT` on the `gold_*` tables.
+
+`dev` runs in development mode, with prefixed names and paused triggers. Use `TARGET=prod` for the real
+thing. Permissions, the Python runtime, latency options and cost notes are in
+[docs/databricks.md](docs/databricks.md).
+
+> The bundle is complete but has not been deployed from this repository's CI, which has no workspace.
+> Run `make bundle-validate TARGET=dev` against yours first.
+
+---
+
+## Plug it into your workflow
+
+| Your side | How it connects |
+|---|---|
+| Expense portal, ERP, mobile app | `POST /receipts`, then the decision in the response (sync) or `GET /receipts/{id}` (async) |
+| Mailbox, SFTP, scanner | drop files into the volume's `inbox/`; the file-arrival job picks them up |
+| Payout service | webhook on `auto_validated` / `manual_validated` with `eligible_amount` and an `Idempotency-Key` |
+| Slack, Teams, ticketing | webhook on `manual_validation_needed` and the rejections |
+| Existing Databricks workflow | `kind: databricks_job` calls `jobs.run_now` with the decision as job parameters |
+| BI and controlling | contract-backed `gold_*` tables in Unity Catalog |
+
+The payload, the delivery guarantees and how to bring your own model are in
+[docs/integration.md](docs/integration.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [Integration](docs/integration.md) | inputs, webhooks and their payload, Databricks jobs, output tables, own models |
+| [Usage](docs/usage.md) | Streamlit app, REST API, CLI, SQL on the output ports |
+| [Policies](docs/policies.md) | what a receipt is valid for, every rule and finding code, changing policies safely |
+| [Architecture](docs/architecture.md) | medallion layers, status machine, transactional outbox, sync vs. async |
+| [Databricks](docs/databricks.md) | bundle resources, permissions, secrets, runtime, latency and cost |
+| [Operations](docs/operations.md) | statuses, the dispatcher, worker, monitoring, data protection |
+| [Data product](docs/data-product.md) | product card, ports and contracts, Data QoS, roles and RACI, lifecycle and roadmap |
+| [ADR 0001](docs/adr/0001-llm-extraction-with-deterministic-rules.md) | vision LLM vs. OCR and classical ML, with the numbers |
+| [Development](docs/development.md) | setup, checks, Spark tests, repository layout, versioning rules |
+
+## Tech stack
+
+Python 3.14 · uv · pydantic · DuckDB · sqlglot · Databricks (Unity Catalog, Model Serving, Jobs, Apps,
+Asset Bundles, Delta) · OpenAI-compatible vision LLMs · Streamlit · FastAPI · Typer · PyMuPDF · pytest ·
+ruff · mypy (strict) · GitHub Actions
+
+The data product concepts follow *Building Data Products* by Jean-Georges Perrin (O'Reilly) and the Bitol
+standards [ODPS](https://bitol-io.github.io/open-data-product-standard/) and
+[ODCS](https://bitol-io.github.io/open-data-contract-standard/).
+
+## License
+
+[MIT](LICENSE) © Sebastian Messingfeld

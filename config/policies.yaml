@@ -1,0 +1,67 @@
+# Reimbursement policies: what a receipt is valid for.
+# Each upload is classified against every policy; the decision uses the policy the user chose
+# (or the best match). Change this file to add purposes; bump `version` with every change, it
+# is stored with each decision. Schema: receipt_analyzer.policies.Policy
+version: "2026.12.0"
+
+defaults:
+  currency: EUR
+  min_confidence: 0.80          # below → manual_validation_needed
+  auto_approve_max_amount: 150  # above → manual_validation_needed
+  total_tolerance_abs: 0.05     # items vs. total mismatch tolerance
+  total_tolerance_rel: 0.01
+  max_age_days: 90              # submitted later than this after the receipt date → auto_rejected
+  ignore_categories: [DEPOSIT, DISCOUNT]
+
+policies:
+  # --- time range + specific groceries -------------------------------------------------
+  - id: team-offsite-groceries
+    name: Team offsite December 2026 – groceries
+    description: Food and soft drinks bought for the team offsite. No alcohol or tobacco.
+    receipt_types: [GROCERY]
+    valid_from: 2026-12-01
+    valid_to: 2026-12-31
+    allowed_categories:
+      [FRUIT_VEGETABLES, BAKERY, DAIRY, MEAT_FISH, PANTRY, SNACKS_SWEETS, COFFEE_TEA, BEVERAGE_NON_ALCOHOLIC]
+    blocked_categories: [ALCOHOL, TOBACCO]
+    allow_partial_payout: true   # pay the eligible part, drop beer & co. automatically
+    auto_approve_max_amount: 100
+
+  # --- specific groceries (product allowlist) ---------------------------------------------
+  - id: office-fruit-and-coffee
+    name: Office fruit & coffee
+    description: Only fruit, coffee, tea and milk for the office kitchen.
+    receipt_types: [GROCERY]
+    valid_from: 2026-01-01
+    valid_to: 2026-12-31
+    allowed_keywords:
+      [apfel, äpfel, banane, bananen, birne, orange, mandarine, clementine, traube, beeren, kiwi,
+       kaffee, espresso, coffee, tee, tea, milch, hafermilch, milk]
+    allow_partial_payout: false  # anything else on the receipt → a human decides
+    auto_approve_max_amount: 60
+
+  # --- hotels -----------------------------------------------------------------------------
+  - id: business-trip-hotel
+    name: Business trips – hotel stays
+    description: Accommodation, breakfast, city tax and parking. No minibar.
+    receipt_types: [HOTEL]
+    valid_from: 2026-01-01
+    valid_to: 2026-12-31
+    allowed_categories: [ACCOMMODATION, BREAKFAST, CITY_TAX, PARKING]
+    blocked_categories: [MINIBAR, ALCOHOL, TOBACCO]
+    require_stay_dates: true
+    max_amount_per_night: 180
+    max_nights: 14
+    auto_approve_max_amount: 1000
+
+  # --- time range (event window, several receipt types) -------------------------------------
+  - id: berlin-conference-2026
+    name: Berlin conference 16–20 Nov 2026
+    description: Hotel, meals and transport during the conference week.
+    receipt_types: [HOTEL, RESTAURANT, TRANSPORT]
+    valid_from: 2026-11-16
+    valid_to: 2026-11-20
+    blocked_categories: [ALCOHOL, TOBACCO, MINIBAR]
+    ignore_categories: [TIP, DEPOSIT, DISCOUNT]
+    max_amount_per_night: 200
+    auto_approve_max_amount: 800

@@ -11,6 +11,8 @@ versioning: [SemVer](https://semver.org/).
   no more sync excludes that match nothing, and the landing volume is created before the processing job's
   file-arrival trigger. Jobs and the app refer to the schema and volume as bundle resources, so they use the
   prefixed schema name in `dev` mode (`dev_<user>_receipts`).
+- The app's service principal gets its schema and volume grants from the processing job's setup task instead of
+  manual `GRANT` statements (`PERMISSION_DENIED ... CREATE TABLE` at app start).
 - Databricks bundle works on Free Edition: the default catalog is `workspace`, and `make bundle-deploy` detects
   the catalog (`workspace` or `main`) and the best vision-capable serving endpoint the workspace offers
   (override with `CATALOG=<name>` and `SERVING_ENDPOINT=<name>`).

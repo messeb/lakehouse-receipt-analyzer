@@ -33,6 +33,9 @@ variables:
   serving_endpoint:
     description: Vision-capable Model Serving endpoint (Foundation Model API or external model)
     default: databricks-claude-sonnet-4-5
+  app_name:
+    description: Name of the Databricks App; the setup task grants its service principal access to the schema
+    default: receipt-analyzer
   secret_scope:
     description: Secret scope with endpoint URLs and tokens for the action dispatcher
     default: receipt-analyzer
@@ -96,6 +99,10 @@ resources:
           default: ${var.serving_endpoint}
         - name: extractor
           default: databricks
+        # The setup task grants this app's service principal access to the schema and volume.
+        # A plain variable, not ${resources.apps...}: the jobs must not wait for (or fail with) the app.
+        - name: app_name
+          default: ${var.app_name}
         - name: receipt_id
           default: ""
       tasks:
@@ -170,7 +177,7 @@ resources:
 
   apps:
     receipt_app:
-      name: receipt-analyzer
+      name: ${var.app_name}
       description: Upload receipts, see the classification, review the manual queue
       source_code_path: ./app
       config:

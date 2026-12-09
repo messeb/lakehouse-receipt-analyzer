@@ -81,14 +81,20 @@ package from the bundle root with `%pip install ../..`.
 ## Permissions
 
 The app runs as its own **service principal**. The bundle grants it the warehouse (`CAN_USE`), the serving
-endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). It also needs table access in the schema
-(in `dev` mode the schema is `dev_<user>_receipts`; `Catalog` in the workspace shows the exact name):
+endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). The schema is not an app resource type, so the
+setup task of `receipt_processing` grants the rest. It runs as the schema owner, looks up the app's
+service principal by name (job parameter `app_name`, bundle variable `app_name`) and runs, idempotently:
 
 ```sql
 GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal-application-id>`;
 GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA workspace.receipts TO `<app-service-principal-application-id>`;
 GRANT READ VOLUME, WRITE VOLUME ON VOLUME workspace.receipts.landing TO `<app-service-principal-application-id>`;
 ```
+
+In `dev` mode the schema is `dev_<user>_receipts`. `USE CATALOG` needs ownership or `MANAGE` on the
+catalog; the task skips it with a note when it cannot grant it (on Free Edition all users already have
+it). Without these grants the app stops at start-up with `PERMISSION_DENIED ... CREATE TABLE`: run
+`make run-processing`, then restart the app.
 
 App users who review receipts are identified by the `X-Forwarded-Email` header that Databricks Apps sets.
 Restrict who can open the app with the app's permissions (`CAN_USE`).

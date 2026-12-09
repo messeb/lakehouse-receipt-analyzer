@@ -281,6 +281,10 @@ make run-processing
 make run-app
 ```
 
+Run them in this order: the processing job's setup task creates the tables and grants the app's service
+principal access to the schema and the landing volume. If you start the app first, it stops with
+`PERMISSION_DENIED ... does not have CREATE TABLE`; run `make run-processing` and restart the app.
+
 ### 4. Connect the actions
 
 Put endpoint URLs and tokens into a secret scope. The actions job exports them as environment variables
@@ -300,15 +304,10 @@ databricks secrets put-secret receipt-analyzer PAYOUT_TOKEN
 
 ### 5. Grant access
 
-Grant the app's service principal access to the schema:
-
-```sql
-GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal>`;
-GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA workspace.receipts TO `<app-service-principal>`;
-```
-
-In `dev` the schema is called `dev_<your_user>_receipts` (see below); use that name in the grants.
-Grant your consumers `SELECT` on the `gold_*` tables.
+The app needs nothing manual: the setup task in step 3 grants its service principal access to the schema
+and the volume, and `USE CATALOG` when you own the catalog (on Free Edition all users have it already).
+Grant your consumers `SELECT` on the `gold_*` tables. In `dev` the schema is called
+`dev_<your_user>_receipts` (see below).
 
 `dev` runs in development mode, with prefixed names and paused triggers. Use `TARGET=prod` for the real
 thing. Permissions, the Python runtime, latency options and cost notes are in

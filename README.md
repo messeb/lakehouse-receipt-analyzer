@@ -317,6 +317,17 @@ thing. Permissions, the Python runtime, latency options and cost notes are in
 > The bundle is complete but has not been deployed from this repository's CI, which has no workspace.
 > Run `make bundle-validate TARGET=dev` against yours first.
 
+### 6. Remove it again
+
+```bash
+make take-down TARGET=dev
+```
+
+This deletes the app, the jobs, the uploaded bundle files, and the schema with **all tables and
+receipts** in it, including the landing volume. It shows the schema name and asks you to type the
+target name first; `AUTO_APPROVE=1` skips the question, for CI. Secret scopes you created in step 4
+stay.
+
 ---
 
 ## Plug it into your workflow

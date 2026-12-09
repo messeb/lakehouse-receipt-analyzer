@@ -18,7 +18,7 @@ BUNDLE_VARS = $(if $(CATALOG),--var="catalog=$(CATALOG)") \
 .DEFAULT_GOAL := help
 .PHONY: help setup samples demo app api worker dispatch pipeline quality benchmark ml \
         test test-spark lint format typecheck check app-vendor bundle-validate bundle-deploy \
-        run-processing run-app run-actions clean
+        run-processing run-app run-actions take-down clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [VAR=value]\n\nTargets:\n"} \
@@ -107,6 +107,19 @@ run-app: ## Start the Databricks App (deploys its source code)
 
 run-actions: ## Run the action dispatcher job once
 	$(DATABRICKS) bundle run -t $(TARGET) $(BUNDLE_VARS) receipt_actions
+
+# Removes the schema with every table in it first (the bundle only knows the schema, not the tables
+# the jobs create), then everything the bundle deployed. Secret scopes you created stay.
+take-down: app-vendor ## Remove everything from Databricks: app, jobs, schema with all data, volume, files (TARGET=dev|prod, AUTO_APPROVE=1)
+	@schema=$$($(DATABRICKS) bundle summary -t $(TARGET) $(BUNDLE_VARS) --output json 2>/dev/null | python3 databricks/detect.py deployed-schema); \
+	echo "Target $(TARGET): delete the app, the jobs, the uploaded files and"; \
+	echo "  schema $${schema:-(not deployed)} with ALL tables and receipts in it. This cannot be undone."; \
+	if [ "$(AUTO_APPROVE)" != "1" ]; then \
+	  printf "Type the target name (%s) to continue: " "$(TARGET)"; read answer; \
+	  [ "$$answer" = "$(TARGET)" ] || { echo "Aborted, nothing deleted."; exit 1; }; \
+	fi; \
+	if [ -n "$$schema" ]; then $(DATABRICKS) schemas delete "$$schema" --force || exit 1; fi; \
+	$(DATABRICKS) bundle destroy -t $(TARGET) $(BUNDLE_VARS) --auto-approve
 
 # --- housekeeping --------------------------------------------------------------------
 

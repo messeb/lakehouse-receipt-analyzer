@@ -81,6 +81,27 @@ def test_pick_serving_endpoint(endpoints: object, expected: str | None) -> None:
     assert detect.pick_serving_endpoint(endpoints) == expected
 
 
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        (
+            {
+                "resources": {
+                    "schemas": {"receipts": {"name": "dev_jana_receipts", "id": "workspace.dev_jana_receipts"}}
+                }
+            },
+            "workspace.dev_jana_receipts",
+        ),
+        # configured but never deployed: no id, nothing to delete
+        ({"resources": {"schemas": {"receipts": {"catalog_name": "workspace", "name": "receipts"}}}}, None),
+        ({"resources": {}}, None),
+        ([], None),
+    ],
+)
+def test_pick_deployed_schema(summary: object, expected: str | None) -> None:
+    assert detect.pick_deployed_schema(summary) == expected
+
+
 def _run(*args: str, stdin: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - our own script with the test interpreter
         [sys.executable, str(SCRIPT), *args], input=stdin, capture_output=True, text=True, check=False

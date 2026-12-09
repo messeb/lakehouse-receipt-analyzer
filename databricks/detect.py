@@ -6,6 +6,7 @@ and region. The Makefile pipes the CLI output in and passes the result as a bund
 
     databricks catalogs list --output json          | python3 databricks/detect.py catalog
     databricks serving-endpoints list --output json | python3 databricks/detect.py serving-endpoint
+    databricks bundle summary -t dev --output json  | python3 databricks/detect.py deployed-schema
 
 Prints the name, or nothing (exit code 1) if none fits. Standard library only: the Makefile runs it
 with the system python.
@@ -71,6 +72,22 @@ def _version(name: str) -> tuple[int, ...]:
     return tuple(int(d) for d in re.findall(r"\d+", name))
 
 
+# --- deployed schema -----------------------------------------------------------------------------
+
+
+def pick_deployed_schema(payload: object) -> str | None:
+    """Full name of the schema this bundle deployed (`bundle summary`), e.g. workspace.dev_jana_receipts.
+
+    Only resources with an `id` exist in the workspace; in development mode the name carries the
+    dev_<user>_ prefix, so it is read from the deployment, not rebuilt from the variables.
+    """
+    resources = payload.get("resources") if isinstance(payload, dict) else None
+    schemas = resources.get("schemas") if isinstance(resources, dict) else None
+    schema = schemas.get("receipts") if isinstance(schemas, dict) else None
+    full_name = schema.get("id") if isinstance(schema, dict) else None
+    return full_name if isinstance(full_name, str) and full_name.count(".") == 1 else None
+
+
 # --- shared --------------------------------------------------------------------------------------
 
 
@@ -84,6 +101,7 @@ def _items(payload: object, key: str) -> list[dict[str, object]]:
 PICKERS: dict[str, Callable[[object], str | None]] = {
     "catalog": pick_catalog,
     "serving-endpoint": pick_serving_endpoint,
+    "deployed-schema": pick_deployed_schema,
 }
 
 

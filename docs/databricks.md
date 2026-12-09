@@ -55,12 +55,24 @@ make bundle-deploy TARGET=dev
 ```
 
 ```bash
-databricks bundle run -t dev receipt_processing   # creates the tables once (task 00_setup)
+make run-processing TARGET=dev   # creates the tables once (task 00_setup)
 ```
 
 ```bash
-databricks bundle run -t dev receipt_app          # start the app
+make run-app TARGET=dev          # start the app
 ```
+
+To remove everything again:
+
+```bash
+make take-down TARGET=dev
+```
+
+`databricks bundle destroy` alone cannot do this: the bundle owns the schema, but not the tables the jobs
+create in it, and Unity Catalog refuses to drop a schema that is not empty. `make take-down` reads the
+deployed schema name from `databricks bundle summary` (in `dev` mode `dev_<user>_receipts`), drops it
+with `databricks schemas delete --force`, then runs `databricks bundle destroy` for the app, the jobs and
+the files. It asks for confirmation; `AUTO_APPROVE=1` skips that.
 
 `make bundle-deploy` first runs `make app-vendor`. This copies `src/receipt_analyzer` and `config/` into
 `app/` (both gitignored), because a Databricks App only ships its own folder. The notebooks install the

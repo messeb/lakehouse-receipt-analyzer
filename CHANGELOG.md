@@ -18,6 +18,8 @@ versioning: [SemVer](https://semver.org/).
 ### Added
 
 - `make run-app` starts the Databricks App.
+- `make take-down` removes everything from Databricks again: the app, the jobs, the files, and the schema with
+  all tables and the landing volume. It asks for confirmation (`AUTO_APPROVE=1` skips it).
 
 ## [0.1.0] - 2026-12-08
 

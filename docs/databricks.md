@@ -8,7 +8,7 @@ Everything Databricks-specific is in `databricks.yml` (Databricks Asset Bundle),
 
 | Resource | Name | Purpose |
 |---|---|---|
-| schema | `${catalog}.${schema}` (default `main.receipts`) | bronze, ops, silver and gold tables |
+| schema | `${catalog}.${schema}` (default `workspace.receipts`) | bronze, ops, silver and gold tables |
 | volume | `${catalog}.${schema}.landing` | uploaded receipts; `inbox/` for files dropped in directly |
 | job | `receipt_processing` | **file-arrival trigger** on the volume: setup → process (LLM + rules) → silver → gold → data quality |
 | job | `receipt_actions` | **every 5 minutes**: call the payout and notification endpoints per status change |
@@ -20,7 +20,10 @@ mode). In `prod`, they run.
 
 ## Prerequisites
 
-* Unity Catalog enabled, plus a catalog you can create schemas in (or set `--var catalog=...`).
+* Unity Catalog enabled, plus a catalog you can create schemas in. `make bundle-deploy` detects it
+  (`workspace`, else `main`, else the first other catalog, see
+  [`databricks/detect_catalog.py`](../databricks/detect_catalog.py)); set `CATALOG=<name>` or
+  `--var catalog=<name>` to choose. Databricks Free Edition works with the defaults.
 * A **vision-capable** Model Serving endpoint. This means a Foundation Model API pay-per-token model that
   accepts images, or an external model endpoint (OpenAI, Anthropic, Azure OpenAI). Set it with
   `--var serving_endpoint=<name>`. Check which models in your region accept image input and structured outputs.
@@ -67,9 +70,9 @@ The app runs as its own **service principal**. The bundle grants it the warehous
 endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). It also needs table access in the schema:
 
 ```sql
-GRANT USE CATALOG ON CATALOG main TO `<app-service-principal-application-id>`;
-GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA main.receipts TO `<app-service-principal-application-id>`;
-GRANT READ VOLUME, WRITE VOLUME ON VOLUME main.receipts.landing TO `<app-service-principal-application-id>`;
+GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal-application-id>`;
+GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA workspace.receipts TO `<app-service-principal-application-id>`;
+GRANT READ VOLUME, WRITE VOLUME ON VOLUME workspace.receipts.landing TO `<app-service-principal-application-id>`;
 ```
 
 App users who review receipts are identified by the `X-Forwarded-Email` header that Databricks Apps sets.

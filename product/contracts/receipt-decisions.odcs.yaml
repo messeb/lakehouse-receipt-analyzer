@@ -13,7 +13,7 @@ description:
   limitations: Rebuilt by the processing job; for real-time status use GET /receipts/{id} or the status events.
 servers:
   - { server: local, type: duckdb, database: data/receipts.duckdb }
-  - { server: databricks, type: databricks, catalog: main, schema: receipts }
+  - { server: databricks, type: databricks, catalog: workspace, schema: receipts }
 schema:
   - name: gold_receipts
     physicalName: gold_receipts

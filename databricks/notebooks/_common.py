@@ -10,7 +10,7 @@
 
 from pathlib import Path
 
-dbutils.widgets.text("catalog", "main", "Catalog")
+dbutils.widgets.text("catalog", "workspace", "Catalog")
 dbutils.widgets.text("schema", "receipts", "Schema")
 dbutils.widgets.text("landing_volume", "landing", "Landing volume")
 dbutils.widgets.text("serving_endpoint", "databricks-claude-sonnet-4-5", "Serving endpoint (vision LLM)")

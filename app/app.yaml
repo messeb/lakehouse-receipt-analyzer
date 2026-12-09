@@ -17,7 +17,7 @@ env:
   - name: RA_ASYNC_TRIGGER
     value: worker            # the file-arrival job processes async uploads; use `job` + RA_PROCESSING_JOB_ID for run_now
   - name: RA_CATALOG
-    value: main              # overridden per target by resources.apps.receipt_app.config in databricks.yml
+    value: workspace         # overridden by resources.apps.receipt_app.config in databricks.yml
   - name: RA_SCHEMA
     value: receipts
   - name: RA_SERVING_ENDPOINT

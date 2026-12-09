@@ -39,7 +39,7 @@ class LocalBlobStore:
 
 
 class VolumeBlobStore:
-    """Unity Catalog volume, e.g. `/Volumes/main/receipts/landing`."""
+    """Unity Catalog volume, e.g. `/Volumes/workspace/receipts/landing`."""
 
     def __init__(self, volume_path: str) -> None:
         from databricks.sdk import WorkspaceClient

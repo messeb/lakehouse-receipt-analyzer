@@ -3,6 +3,20 @@
 All notable changes to this data product. Format: [Keep a Changelog](https://keepachangelog.com/),
 versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Databricks bundle: `value_from` for the app's resource-backed environment variables (`valueFrom` was ignored),
+  no more sync excludes that match nothing, and the landing volume is created before the processing job's
+  file-arrival trigger.
+- Databricks bundle works on Free Edition: the default catalog is `workspace`, and `make bundle-deploy` detects
+  `workspace` or `main` (override with `CATALOG=<name>`).
+
+### Added
+
+- `make run-app` starts the Databricks App.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

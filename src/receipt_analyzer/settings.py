@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     lease_seconds: int = 300
 
     # Databricks backend
-    catalog: str = "main"
+    catalog: str = "workspace"
     schema_name: str = Field(default="receipts", validation_alias="RA_SCHEMA")
     landing_volume: str = "landing"
     warehouse_id: str | None = Field(default=None, validation_alias="DATABRICKS_WAREHOUSE_ID")

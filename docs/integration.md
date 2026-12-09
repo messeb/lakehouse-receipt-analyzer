@@ -114,7 +114,7 @@ Parquet with `receipt-analyzer pipeline --parquet-dir`.
 
 ```sql
 SELECT receipt_id, submitted_by, payable_amount, currency
-FROM main.receipts.gold_receipts
+FROM workspace.receipts.gold_receipts
 WHERE is_payable;
 ```
 

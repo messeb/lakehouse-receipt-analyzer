@@ -5,11 +5,15 @@ UV        ?= uv
 RUN       := $(UV) run
 TARGET    ?= dev
 DATABRICKS ?= databricks
+# Unity Catalog catalog for the bundle. Detected once, only by the bundle targets: `workspace`
+# (Free Edition, newer workspaces), else `main`, else the first other catalog. Override: CATALOG=<name>.
+CATALOG   ?= $(eval CATALOG := $(shell $(DATABRICKS) catalogs list --output json 2>/dev/null | python3 databricks/detect_catalog.py))$(CATALOG)
+BUNDLE_VARS = $(if $(CATALOG),--var="catalog=$(CATALOG)")
 
 .DEFAULT_GOAL := help
 .PHONY: help setup samples demo app api worker dispatch pipeline quality benchmark ml \
         test test-spark lint format typecheck check app-vendor bundle-validate bundle-deploy \
-        run-processing run-actions clean
+        run-processing run-app run-actions clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [VAR=value]\n\nTargets:\n"} \
@@ -82,17 +86,21 @@ app-vendor: ## Copy the package and config into app/ for the Databricks App
 	cp -R config app/config
 	find app/receipt_analyzer -name __pycache__ -prune -exec rm -rf {} +
 
-bundle-validate: app-vendor ## Validate the Databricks Asset Bundle (TARGET=dev|prod)
-	$(DATABRICKS) bundle validate -t $(TARGET)
+bundle-validate: app-vendor ## Validate the Databricks Asset Bundle (TARGET=dev|prod, CATALOG=<name>)
+	@echo "catalog: $(or $(CATALOG),not detected - using the default in databricks.yml)"
+	$(DATABRICKS) bundle validate -t $(TARGET) $(BUNDLE_VARS)
 
-bundle-deploy: bundle-validate ## Deploy schema, volume, jobs and app (TARGET=dev|prod)
-	$(DATABRICKS) bundle deploy -t $(TARGET)
+bundle-deploy: bundle-validate ## Deploy schema, volume, jobs and app (TARGET=dev|prod, CATALOG=<name>)
+	$(DATABRICKS) bundle deploy -t $(TARGET) $(BUNDLE_VARS)
 
 run-processing: ## Run the processing job once (worker → silver → gold → quality)
-	$(DATABRICKS) bundle run -t $(TARGET) receipt_processing
+	$(DATABRICKS) bundle run -t $(TARGET) $(BUNDLE_VARS) receipt_processing
+
+run-app: ## Start the Databricks App (deploys its source code)
+	$(DATABRICKS) bundle run -t $(TARGET) $(BUNDLE_VARS) receipt_app
 
 run-actions: ## Run the action dispatcher job once
-	$(DATABRICKS) bundle run -t $(TARGET) receipt_actions
+	$(DATABRICKS) bundle run -t $(TARGET) $(BUNDLE_VARS) receipt_actions
 
 # --- housekeeping --------------------------------------------------------------------
 

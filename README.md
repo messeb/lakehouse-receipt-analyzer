@@ -226,7 +226,9 @@ same SQL and the same rules; only the engine changes.
 
 ### 1. Prerequisites
 
-* A workspace with Unity Catalog, and a catalog you can create a schema in.
+* A workspace with Unity Catalog, and a catalog you can create a schema in. **Databricks Free
+  Edition works**: it has the `workspace` catalog and the *Serverless Starter Warehouse* the bundle
+  looks up.
 * A **vision-capable** serving endpoint: a Foundation Model API model that accepts images, or an external
   model (OpenAI, Anthropic, Azure OpenAI).
 * A SQL warehouse for the app.
@@ -250,17 +252,25 @@ This deploys:
 - an optional AI Functions batch job,
 - the app.
 
-Override the defaults with bundle variables, for example
+**Catalog.** `make` picks it for you: `workspace` (Free Edition and workspaces created with Unity
+Catalog enabled), else `main` (older workspaces), else the first other catalog you can see. The first
+line of the output shows the choice. Set it yourself with `make bundle-deploy CATALOG=finance`, and
+override other defaults with bundle variables, for example
 `databricks bundle deploy -t dev --var catalog=finance --var serving_endpoint=<endpoint>`.
+
+If a deploy stopped halfway, run it again: the bundle only creates what is missing. If the app
+creation timed out (`504 DEADLINE_EXCEEDED`) and the next deploy reports that the app already exists,
+link the existing app to the bundle with
+`databricks bundle deployment bind receipt_app <app-name> -t dev`, or delete it in *Compute → Apps*.
 
 ### 3. Create the tables and start the app
 
 ```bash
-databricks bundle run -t dev receipt_processing
+make run-processing
 ```
 
 ```bash
-databricks bundle run -t dev receipt_app
+make run-app
 ```
 
 ### 4. Connect the actions
@@ -285,8 +295,8 @@ databricks secrets put-secret receipt-analyzer PAYOUT_TOKEN
 Grant the app's service principal access to the schema:
 
 ```sql
-GRANT USE CATALOG ON CATALOG main TO `<app-service-principal>`;
-GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA main.receipts TO `<app-service-principal>`;
+GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal>`;
+GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA workspace.receipts TO `<app-service-principal>`;
 ```
 
 Grant your consumers `SELECT` on the `gold_*` tables.

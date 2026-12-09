@@ -11,22 +11,19 @@
 bundle:
   name: receipt_analyzer
 
+# Sync uploads everything git tracks. data/, .venv/, caches and *.duckdb are already excluded by
+# .gitignore; the two vendored folders are gitignored too, so they are included explicitly.
 sync:
   include:
-    - app/receipt_analyzer/**   # vendored copy for the Databricks App (gitignored)
+    - app/receipt_analyzer/**   # vendored copy for the Databricks App (make app-vendor)
     - app/config/**
-  exclude:
-    - data/**
-    - .venv/**
-    - "**/__pycache__/**"
-    - "**/*.duckdb"
-    - "**/*.parquet"
-    - .pytest_cache/**
 
 variables:
   catalog:
-    description: Unity Catalog catalog for the product
-    default: main
+    # Free Edition and workspaces created with Unity Catalog enabled have a `workspace` catalog;
+    # older workspaces often use `main`. List yours with `databricks catalogs list`.
+    description: Unity Catalog catalog for the product (make bundle-deploy CATALOG=<name>)
+    default: workspace
   schema:
     description: Schema for bronze/ops/silver/gold tables and the landing volume
     default: receipts
@@ -82,7 +79,9 @@ resources:
       trigger:
         pause_status: UNPAUSED
         file_arrival:
-          url: /Volumes/${var.catalog}/${var.schema}/${var.landing_volume}/
+          # Resource references (not ${var.*}) so the volume is created before the job; the
+          # Jobs API rejects a file-arrival trigger on a volume that does not exist yet.
+          url: /Volumes/${resources.volumes.landing.catalog_name}/${resources.volumes.landing.schema_name}/${resources.volumes.landing.name}/
           min_time_between_triggers_seconds: 60
       parameters:
         - name: catalog
@@ -188,9 +187,9 @@ resources:
           - name: RA_LANDING_VOLUME
             value: ${var.landing_volume}
           - name: RA_SERVING_ENDPOINT
-            valueFrom: serving-endpoint
+            value_from: serving-endpoint
           - name: DATABRICKS_WAREHOUSE_ID
-            valueFrom: sql-warehouse
+            value_from: sql-warehouse
           - name: RA_POLICIES_FILE
             value: config/policies.yaml
           - name: RA_ACTIONS_FILE

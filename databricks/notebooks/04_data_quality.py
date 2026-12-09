@@ -5,7 +5,16 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install -q --ignore-requires-python ../..
+# Install this repository's package into the notebook's Python environment. pip runs quietly and its
+# output appears only if the install fails; the `%pip` magic would always print a restart hint, even
+# though the next cell restarts Python anyway. --ignore-requires-python: see docs/databricks.md.
+import subprocess
+import sys
+
+_cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--ignore-requires-python", "../.."]
+_pip = subprocess.run(_cmd, capture_output=True, text=True, check=False)  # noqa: S603 - fixed command
+if _pip.returncode:
+    raise RuntimeError(f"pip install failed:\n{_pip.stdout}\n{_pip.stderr}")
 
 # COMMAND ----------
 

@@ -40,7 +40,7 @@ The project targets **Python 3.14** (`requires-python = ">=3.14"`). The Databric
 * Databricks Apps default to Python 3.11.
 
 CI compiles the shared code with Python 3.11 and 3.12 to keep it runnable there. The notebooks install the
-package with `%pip install --ignore-requires-python ../..`. Once your workspace offers a Python 3.14 runtime
+package with `pip install --ignore-requires-python ../..`. Once your workspace offers a Python 3.14 runtime
 (or an App pinned to 3.14 through uv), drop the flag. Check the current runtime versions in the Databricks
 release notes for serverless environments and Apps.
 
@@ -76,7 +76,9 @@ the files. It asks for confirmation; `AUTO_APPROVE=1` skips that.
 
 `make bundle-deploy` first runs `make app-vendor`. This copies `src/receipt_analyzer` and `config/` into
 `app/` (both gitignored), because a Databricks App only ships its own folder. The notebooks install the
-package from the bundle root with `%pip install ../..`.
+package from the bundle root with `pip install ../..` and then restart Python. They call pip from Python
+instead of the `%pip` magic, which prints a "you may need to restart the kernel" note on every run; pip's
+output only shows up if the install fails.
 
 ## Permissions
 

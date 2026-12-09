@@ -4,7 +4,7 @@
 # MAGIC
 # MAGIC * Widgets `catalog`, `schema`, `landing_volume`, `serving_endpoint` (the jobs pass them as parameters).
 # MAGIC * Builds `settings` and `service` (Spark for SQL, the volume's FUSE path for files, Model Serving for the LLM).
-# MAGIC * The package itself is installed by the first cell of each notebook (`%pip install ../..`).
+# MAGIC * The package itself is installed by the first cell of each notebook (`pip install ../..`, then a Python restart).
 
 # COMMAND ----------
 

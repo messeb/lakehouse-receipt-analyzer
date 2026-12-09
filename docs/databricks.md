@@ -8,7 +8,7 @@ Everything Databricks-specific is in `databricks.yml` (Databricks Asset Bundle),
 
 | Resource | Name | Purpose |
 |---|---|---|
-| schema | `${catalog}.${schema}` (default `workspace.receipts`) | bronze, ops, silver and gold tables |
+| schema | `${catalog}.${schema}` (default `workspace.receipts`; in `dev` mode `workspace.dev_<user>_receipts`) | bronze, ops, silver and gold tables |
 | volume | `${catalog}.${schema}.landing` | uploaded receipts; `inbox/` for files dropped in directly |
 | job | `receipt_processing` | **file-arrival trigger** on the volume: setup → process (LLM + rules) → silver → gold → data quality |
 | job | `receipt_actions` | **every 5 minutes**: call the payout and notification endpoints per status change |
@@ -69,7 +69,8 @@ package from the bundle root with `%pip install ../..`.
 ## Permissions
 
 The app runs as its own **service principal**. The bundle grants it the warehouse (`CAN_USE`), the serving
-endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). It also needs table access in the schema:
+endpoint (`CAN_QUERY`) and the volume (`WRITE_VOLUME`). It also needs table access in the schema
+(in `dev` mode the schema is `dev_<user>_receipts`; `Catalog` in the workspace shows the exact name):
 
 ```sql
 GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal-application-id>`;

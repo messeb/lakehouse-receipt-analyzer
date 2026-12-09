@@ -307,6 +307,7 @@ GRANT USE CATALOG ON CATALOG workspace TO `<app-service-principal>`;
 GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE ON SCHEMA workspace.receipts TO `<app-service-principal>`;
 ```
 
+In `dev` the schema is called `dev_<your_user>_receipts` (see below); use that name in the grants.
 Grant your consumers `SELECT` on the `gold_*` tables.
 
 `dev` runs in development mode, with prefixed names and paused triggers. Use `TARGET=prod` for the real

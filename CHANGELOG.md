@@ -9,7 +9,8 @@ versioning: [SemVer](https://semver.org/).
 
 - Databricks bundle: `value_from` for the app's resource-backed environment variables (`valueFrom` was ignored),
   no more sync excludes that match nothing, and the landing volume is created before the processing job's
-  file-arrival trigger.
+  file-arrival trigger. Jobs and the app refer to the schema and volume as bundle resources, so they use the
+  prefixed schema name in `dev` mode (`dev_<user>_receipts`).
 - Databricks bundle works on Free Edition: the default catalog is `workspace`, and `make bundle-deploy` detects
   the catalog (`workspace` or `main`) and the best vision-capable serving endpoint the workspace offers
   (override with `CATALOG=<name>` and `SERVING_ENDPOINT=<name>`).

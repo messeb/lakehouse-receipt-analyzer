@@ -133,12 +133,76 @@ make worker       # processes async uploads
 make dispatch     # calls the action endpoints every 60 s
 ```
 
-**Real receipts.** Copy `.env.example` to `.env`, set `RA_EXTRACTOR=openai` and `OPENAI_API_KEY`, or
-`RA_OPENAI_BASE_URL` for a local Ollama or vLLM:
+### Analyze your own receipts
+
+The default `fixture` extractor makes no LLM call: it can only read the generated samples. Any other
+photo or PDF ends up in `manual_validation_needed` with `EXTRACTION_NOT_PARSABLE`. To read real
+receipts, switch on a vision model.
+
+**1. Create your `.env`** in the repository root (it is git-ignored):
 
 ```bash
-uv run receipt-analyzer submit ~/Downloads/receipt.jpg --policy business-trip-hotel --user jana
+cp .env.example .env
 ```
+
+**2. Pick a vision model** and set it in `.env`. Choose one of the three options:
+
+OpenAI:
+
+```bash
+RA_EXTRACTOR=openai
+OPENAI_API_KEY=sk-...
+RA_MODEL=gpt-4.1-mini
+```
+
+Ollama, fully local, after `ollama pull qwen2.5vl`. Ollama ignores the key, but the client needs one:
+
+```bash
+RA_EXTRACTOR=openai
+RA_OPENAI_BASE_URL=http://localhost:11434/v1
+OPENAI_API_KEY=ollama
+RA_MODEL=qwen2.5vl
+```
+
+A Databricks Model Serving endpoint, after `databricks auth login`:
+
+```bash
+RA_EXTRACTOR=databricks
+DATABRICKS_HOST=https://<workspace>.cloud.databricks.com
+RA_SERVING_ENDPOINT=databricks-claude-sonnet-4-5
+```
+
+Any other OpenAI-compatible server works the same way: vLLM, LiteLLM or Azure OpenAI via
+`RA_OPENAI_BASE_URL`. The model must accept images and structured output (JSON schema).
+
+**3. Restart the app** so it reads `.env`. The sidebar now shows your extractor and model instead of
+`fixture`:
+
+```bash
+make app
+```
+
+**4. Upload a receipt** in the *Submit* tab (PNG, JPG, WEBP or PDF). Pick the purpose, or leave it on
+*Auto-detect the purpose*. You can also submit from the CLI:
+
+```bash
+uv run receipt-analyzer submit ~/Downloads/receipt.jpg --user jana
+```
+
+Add `--policy business-trip-hotel` to check against one policy only.
+
+**5. Re-run receipts you uploaded before.** A receipt that came back `EXTRACTION_NOT_PARSABLE` waits in
+the *Review queue*. Press **🔁 Re-run model** there, or use the CLI with the id from the *Receipts*
+tab:
+
+```bash
+uv run receipt-analyzer reprocess <receipt-id> --user jana
+```
+
+The extraction is only half of the result: the rules then check the date, receipt type and items
+against [`config/policies.yaml`](config/policies.yaml). A restaurant receipt from 2014 is read
+correctly and still gets `auto_rejected` (`OUTSIDE_TIME_RANGE`, `SUBMITTED_TOO_LATE`). To accept your own receipts, add a
+policy with your dates and receipt types ([docs/policies.md](docs/policies.md)).
 
 More in [docs/usage.md](docs/usage.md): the app tabs, every API endpoint, the CLI and SQL on the output
 tables.

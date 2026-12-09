@@ -5,10 +5,15 @@ UV        ?= uv
 RUN       := $(UV) run
 TARGET    ?= dev
 DATABRICKS ?= databricks
-# Unity Catalog catalog for the bundle. Detected once, only by the bundle targets: `workspace`
-# (Free Edition, newer workspaces), else `main`, else the first other catalog. Override: CATALOG=<name>.
-CATALOG   ?= $(eval CATALOG := $(shell $(DATABRICKS) catalogs list --output json 2>/dev/null | python3 databricks/detect_catalog.py))$(CATALOG)
-BUNDLE_VARS = $(if $(CATALOG),--var="catalog=$(CATALOG)")
+# Workspace-specific bundle variables, detected once and only by the bundle targets
+# (databricks/detect.py). Override on the command line: CATALOG=<name> SERVING_ENDPOINT=<name>.
+#   CATALOG           `workspace` (Free Edition, newer workspaces), else `main`, else the first other one
+#   SERVING_ENDPOINT  the best vision-capable Foundation Model endpoint (Claude Sonnet, GPT-5, Gemini, ...)
+detect     = $(shell $(DATABRICKS) $(1) list --output json 2>/dev/null | python3 databricks/detect.py $(2))
+CATALOG          ?= $(eval CATALOG := $(call detect,catalogs,catalog))$(CATALOG)
+SERVING_ENDPOINT ?= $(eval SERVING_ENDPOINT := $(call detect,serving-endpoints,serving-endpoint))$(SERVING_ENDPOINT)
+BUNDLE_VARS = $(if $(CATALOG),--var="catalog=$(CATALOG)") \
+              $(if $(SERVING_ENDPOINT),--var="serving_endpoint=$(SERVING_ENDPOINT)")
 
 .DEFAULT_GOAL := help
 .PHONY: help setup samples demo app api worker dispatch pipeline quality benchmark ml \
@@ -86,11 +91,12 @@ app-vendor: ## Copy the package and config into app/ for the Databricks App
 	cp -R config app/config
 	find app/receipt_analyzer -name __pycache__ -prune -exec rm -rf {} +
 
-bundle-validate: app-vendor ## Validate the Databricks Asset Bundle (TARGET=dev|prod, CATALOG=<name>)
-	@echo "catalog: $(or $(CATALOG),not detected - using the default in databricks.yml)"
+bundle-validate: app-vendor ## Validate the Databricks Asset Bundle (TARGET=dev|prod, CATALOG=, SERVING_ENDPOINT=)
+	@echo "catalog:          $(or $(CATALOG),not detected - using the default in databricks.yml)"
+	@echo "serving endpoint: $(or $(SERVING_ENDPOINT),no vision model found - using the default in databricks.yml)"
 	$(DATABRICKS) bundle validate -t $(TARGET) $(BUNDLE_VARS)
 
-bundle-deploy: bundle-validate ## Deploy schema, volume, jobs and app (TARGET=dev|prod, CATALOG=<name>)
+bundle-deploy: bundle-validate ## Deploy schema, volume, jobs and app (TARGET=dev|prod, CATALOG=, SERVING_ENDPOINT=)
 	$(DATABRICKS) bundle deploy -t $(TARGET) $(BUNDLE_VARS)
 
 run-processing: ## Run the processing job once (worker → silver → gold → quality)

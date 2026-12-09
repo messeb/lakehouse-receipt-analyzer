@@ -230,7 +230,8 @@ same SQL and the same rules; only the engine changes.
   Edition works**: it has the `workspace` catalog and the *Serverless Starter Warehouse* the bundle
   looks up.
 * A **vision-capable** serving endpoint: a Foundation Model API model that accepts images, or an external
-  model (OpenAI, Anthropic, Azure OpenAI).
+  model (OpenAI, Anthropic, Azure OpenAI). See which ones your workspace has with
+  `databricks serving-endpoints list`.
 * A SQL warehouse for the app.
 * The Databricks CLI, logged in:
 
@@ -252,11 +253,18 @@ This deploys:
 - an optional AI Functions batch job,
 - the app.
 
-**Catalog.** `make` picks it for you: `workspace` (Free Edition and workspaces created with Unity
-Catalog enabled), else `main` (older workspaces), else the first other catalog you can see. The first
-line of the output shows the choice. Set it yourself with `make bundle-deploy CATALOG=finance`, and
-override other defaults with bundle variables, for example
-`databricks bundle deploy -t dev --var catalog=finance --var serving_endpoint=<endpoint>`.
+**Catalog and model.** `make` asks your workspace and picks both; the first two lines of the output
+show the choice.
+
+- Catalog: `workspace` (Free Edition and workspaces created with Unity Catalog enabled), else `main`
+  (older workspaces), else the first other catalog you can see.
+- Serving endpoint: the best vision-capable model on offer: Claude Sonnet, then GPT-5, Gemini, Claude
+  Haiku or Opus, Llama 4 Maverick, Gemma 3. Text-only models are skipped.
+
+Choose yourself with `make bundle-deploy CATALOG=finance SERVING_ENDPOINT=<endpoint>`, or pass bundle
+variables directly: `databricks bundle deploy -t dev --var catalog=finance --var serving_endpoint=<endpoint>`.
+If no vision model is found, the deploy stops at the app with `Endpoint ... does not exist`; then
+create an external model endpoint (OpenAI, Anthropic) in *Serving* and pass its name.
 
 If a deploy stopped halfway, run it again: the bundle only creates what is missing. If the app
 creation timed out (`504 DEADLINE_EXCEEDED`) and the next deploy reports that the app already exists,

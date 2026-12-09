@@ -22,11 +22,13 @@ mode). In `prod`, they run.
 
 * Unity Catalog enabled, plus a catalog you can create schemas in. `make bundle-deploy` detects it
   (`workspace`, else `main`, else the first other catalog, see
-  [`databricks/detect_catalog.py`](../databricks/detect_catalog.py)); set `CATALOG=<name>` or
+  [`databricks/detect.py`](../databricks/detect.py)); set `CATALOG=<name>` or
   `--var catalog=<name>` to choose. Databricks Free Edition works with the defaults.
 * A **vision-capable** Model Serving endpoint. This means a Foundation Model API pay-per-token model that
-  accepts images, or an external model endpoint (OpenAI, Anthropic, Azure OpenAI). Set it with
-  `--var serving_endpoint=<name>`. Check which models in your region accept image input and structured outputs.
+  accepts images, or an external model endpoint (OpenAI, Anthropic, Azure OpenAI). `make bundle-deploy`
+  picks the best one your workspace offers (`databricks serving-endpoints list`): Claude Sonnet, then
+  GPT-5, Gemini, Claude Haiku or Opus, Llama 4 Maverick, Gemma 3. Set it with `SERVING_ENDPOINT=<name>`
+  or `--var serving_endpoint=<name>`. The model must accept image input and structured outputs.
 * A SQL warehouse for the app (the default lookup is `Serverless Starter Warehouse`; override `warehouse_id`).
 * Databricks CLI ≥ 0.250 and authentication: `databricks auth login --host https://<workspace>`.
 

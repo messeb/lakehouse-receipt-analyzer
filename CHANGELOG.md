@@ -11,7 +11,8 @@ versioning: [SemVer](https://semver.org/).
   no more sync excludes that match nothing, and the landing volume is created before the processing job's
   file-arrival trigger.
 - Databricks bundle works on Free Edition: the default catalog is `workspace`, and `make bundle-deploy` detects
-  `workspace` or `main` (override with `CATALOG=<name>`).
+  the catalog (`workspace` or `main`) and the best vision-capable serving endpoint the workspace offers
+  (override with `CATALOG=<name>` and `SERVING_ENDPOINT=<name>`).
 
 ### Added
 

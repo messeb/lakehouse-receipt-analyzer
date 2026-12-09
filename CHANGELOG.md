@@ -19,6 +19,8 @@ versioning: [SemVer](https://semver.org/).
 
 ### Added
 
+- docs/integration.md documents the webhook request: headers, every body field, and captured example bodies
+  for each action and status.
 - Default policy `general-expenses` (`default: true`, `check_dates: false`): auto-detect falls back to it when no
   other policy accepts a receipt. It ignores dates and only checks the items; decisions carry the finding
   `DEFAULT_POLICY`. Policies `2026.12.1`, rules `2026.12.1`.

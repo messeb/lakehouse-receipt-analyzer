@@ -342,7 +342,7 @@ stay.
 | Existing Databricks workflow | `kind: databricks_job` calls `jobs.run_now` with the decision as job parameters |
 | BI and controlling | contract-backed `gold_*` tables in Unity Catalog |
 
-The payload, the delivery guarantees and how to bring your own model are in
+The webhook body with examples, the delivery guarantees and how to bring your own model are in
 [docs/integration.md](docs/integration.md).
 
 ## Documentation

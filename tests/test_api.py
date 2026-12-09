@@ -73,7 +73,7 @@ def test_discovery_and_observability(client: TestClient, samples_dir: Path) -> N
     assert {c["id"] for c in contracts} >= {"receipt-decisions-v1", "receipt-uploads-v1"}
     assert client.get("/contracts/receipt-decisions-v1").json()["kind"] == "DataContract"
     assert client.get("/contracts/nope").status_code == 404
-    assert len(client.get("/policies").json()["policies"]) == 4
+    assert len(client.get("/policies").json()["policies"]) == 5
     assert client.post("/pipelines/medallion/run").status_code == 200
     quality = client.get("/quality").json()
     assert quality["passed"] is True

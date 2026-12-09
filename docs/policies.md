@@ -3,7 +3,8 @@
 A **policy** is a purpose a receipt can be reimbursed for. Policies live in
 [`config/policies.yaml`](../config/policies.yaml). The file is versioned, and the version is stored with
 every decision. Every policy is evaluated for every receipt. The decision uses the policy the submitter
-chose, or the best match when they chose none.
+chose, or the best match when they chose none. If no policy accepts the receipt, the **default policy**
+decides (see below).
 
 ## How a receipt is decided
 
@@ -33,6 +34,7 @@ flowchart LR
    | amounts: currency, total vs. items, approval limit | `CURRENCY_MISMATCH`, `TOTAL_MISSING`, `TOTAL_MISMATCH`, `ABOVE_AUTO_APPROVAL_LIMIT` |
    | model confidence | `LOW_CONFIDENCE` |
    | duplicates | `DUPLICATE_FILE`, `POSSIBLE_DUPLICATE` |
+   | fallback | `DEFAULT_POLICY` (info: decided by the default policy) |
 
    Each finding has a severity:
    - `info`: paid automatically; for example, the beer is dropped and the rest is paid.
@@ -42,7 +44,7 @@ flowchart LR
 ## The three kinds of purpose
 
 ```yaml
-version: "2026.12.0"
+version: "2026.12.1"
 
 defaults:
   currency: EUR
@@ -76,6 +78,29 @@ policies:
     max_amount_per_night: 180
     max_nights: 14
 ```
+
+## The default policy
+
+One policy can be marked `default: true`. Auto-detect uses it only as a **fallback**: when none of the
+other policies accepts the receipt (all of them reject it, or none covers its type). A specific policy
+always wins when it validates the receipt or sends it to review, so hotel caps and event windows still
+apply. A policy the submitter picks explicitly is used as is.
+
+```yaml
+  - id: general-expenses
+    name: General expenses (default)
+    default: true
+    check_dates: false                  # no time range, receipt age or future-date checks
+    receipt_types: [GROCERY, RESTAURANT, HOTEL, TRANSPORT, OTHER]
+    blocked_categories: [ALCOHOL, TOBACCO, MINIBAR]
+    ignore_categories: [TIP, DEPOSIT, DISCOUNT]
+```
+
+It checks only the items: blocked categories are not paid, and a receipt with nothing payable is
+rejected. The amount limit (`auto_approve_max_amount`), the confidence check and the duplicate checks
+still apply. Decisions made by it carry the finding `DEFAULT_POLICY`, so reviewers and
+`gold_finding_counts` can see how often the fallback pays. Remove `default: true` to switch the fallback
+off.
 
 The full schema is `Policy` in [`policies.py`](../src/receipt_analyzer/policies.py), and the item
 categories are `ItemCategory` in [`models.py`](../src/receipt_analyzer/models.py).

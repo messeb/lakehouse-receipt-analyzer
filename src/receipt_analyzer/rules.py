@@ -31,7 +31,7 @@ from .models import (
 )
 from .policies import Policy, PolicyBook
 
-RULES_VERSION = "2026.12.0"
+RULES_VERSION = "2026.12.1"
 
 _ORDER = {
     DecisionOutcome.AUTO_VALIDATED: 0,
@@ -350,7 +350,8 @@ def evaluate(ex: ReceiptExtraction, policy: Policy, book: PolicyBook, ctx: Decis
     eligible = 0.0
     if _check_extraction(ex, findings):
         _check_type(ex, policy, findings)
-        _check_time_range(ex, policy, book, ctx, findings)
+        if policy.check_dates:
+            _check_time_range(ex, policy, book, ctx, findings)
         items = _item_eligibility(ex, policy, book)
         eligible = _check_items(ex, policy, items, findings)
         _check_hotel(ex, policy, eligible, findings)
@@ -366,6 +367,31 @@ def evaluate(ex: ReceiptExtraction, policy: Policy, book: PolicyBook, ctx: Decis
         eligible_amount=eligible if outcome is not DecisionOutcome.AUTO_REJECTED else 0.0,
         items=items,
     )
+
+
+def _best_match(evaluations: list[PolicyEvaluation], book: PolicyBook) -> PolicyEvaluation | None:
+    """Best outcome first, then the highest payout. The default policy is a fallback: it is used only
+    when it beats every other policy, i.e. when none of them accepts the receipt."""
+    default_id = book.default_policy.id if book.default_policy else None
+    candidates = [e for e in evaluations if not any(f.code == "TYPE_NOT_COVERED" for f in e.findings)]
+    specific = [e for e in candidates if e.policy_id != default_id]
+    best = min(specific, key=lambda e: (_ORDER[e.outcome], -e.eligible_amount), default=None)
+    fallback = next((e for e in candidates if e.policy_id == default_id), None)
+    if fallback is not None and (best is None or _ORDER[fallback.outcome] < _ORDER[best.outcome]):
+        return fallback
+    return best
+
+
+def _with_default_note(chosen: PolicyEvaluation, book: PolicyBook, requested: str | None) -> list[Finding]:
+    default = book.default_policy
+    if requested is not None or default is None or chosen.policy_id != default.id:
+        return chosen.findings
+    note = Finding(
+        code="DEFAULT_POLICY",
+        severity=Severity.INFO,
+        message=f"No specific policy accepts this receipt; decided by the default policy {default.name!r}.",
+    )
+    return [*chosen.findings, note]
 
 
 def decide(
@@ -384,9 +410,7 @@ def decide(
     elif ex.result is not ExtractionResult.SUCCESS:
         chosen = None  # nothing to match on; the extraction findings decide alone
     else:
-        candidates = [e for e in evaluations if not any(f.code == "TYPE_NOT_COVERED" for f in e.findings)]
-        # best outcome first, then the highest payout
-        chosen = min(candidates, key=lambda e: (_ORDER[e.outcome], -e.eligible_amount), default=None)
+        chosen = _best_match(evaluations, book)
 
     if chosen is None:
         findings = list(evaluations[0].findings) if evaluations and ex.result is not ExtractionResult.SUCCESS else []
@@ -401,7 +425,7 @@ def decide(
         outcome, eligible, chosen_id = _outcome(findings), 0.0, None
     else:
         findings, outcome, eligible, chosen_id = (
-            chosen.findings,
+            _with_default_note(chosen, book, policy_id),
             chosen.outcome,
             chosen.eligible_amount,
             chosen.policy_id,

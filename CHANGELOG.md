@@ -19,6 +19,9 @@ versioning: [SemVer](https://semver.org/).
 
 ### Added
 
+- Default policy `general-expenses` (`default: true`, `check_dates: false`): auto-detect falls back to it when no
+  other policy accepts a receipt. It ignores dates and only checks the items; decisions carry the finding
+  `DEFAULT_POLICY`. Policies `2026.12.1`, rules `2026.12.1`.
 - `make run-app` starts the Databricks App.
 - `make take-down` removes everything from Databricks again: the app, the jobs, the files, and the schema with
   all tables and the landing volume. It asks for confirmation (`AUTO_APPROVE=1` skips it).

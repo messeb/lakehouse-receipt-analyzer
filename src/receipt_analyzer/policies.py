@@ -5,6 +5,9 @@ A policy combines the three dimensions the product classifies on:
 * **time range**: `valid_from` / `valid_to` (purchase or stay dates) and `max_age_days`
 * **specific groceries**: `allowed_categories`, `allowed_keywords`, `blocked_categories`
 * **hotels**: `receipt_types: [HOTEL]` plus nightly cap and maximum nights
+
+One policy may be the `default`: a fallback that auto-detect uses only when no other policy
+accepts the receipt.
 """
 
 from __future__ import annotations
@@ -41,6 +44,10 @@ class Policy(BaseModel):
     valid_from: date | None = None
     valid_to: date | None = None
     max_age_days: int | None = None
+    check_dates: bool = True  # false: no time range, receipt age or future-date checks at all
+
+    # fallback: auto-detect uses this policy only when no other policy accepts the receipt
+    default: bool = False
 
     # item rules (groceries)
     allowed_categories: list[ItemCategory] | None = None
@@ -81,7 +88,14 @@ class PolicyBook(BaseModel):
         duplicates = sorted({i for i in ids if ids.count(i) > 1})
         if duplicates:
             raise ValueError(f"duplicate policy ids: {duplicates}")
+        defaults = [p.id for p in self.policies if p.default]
+        if len(defaults) > 1:
+            raise ValueError(f"only one policy can be the default, found {defaults}")
         return self
+
+    @property
+    def default_policy(self) -> Policy | None:
+        return next((p for p in self.policies if p.default), None)
 
     def get(self, policy_id: str) -> Policy:
         for policy in self.policies:

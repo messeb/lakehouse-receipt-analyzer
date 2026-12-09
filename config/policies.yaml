@@ -2,7 +2,7 @@
 # Each upload is classified against every policy; the decision uses the policy the user chose
 # (or the best match). Change this file to add purposes; bump `version` with every change, it
 # is stored with each decision. Schema: receipt_analyzer.policies.Policy
-version: "2026.12.0"
+version: "2026.12.1"
 
 defaults:
   currency: EUR
@@ -65,3 +65,15 @@ policies:
     ignore_categories: [TIP, DEPOSIT, DISCOUNT]
     max_amount_per_night: 200
     auto_approve_max_amount: 800
+
+  # --- default (fallback) -------------------------------------------------------------------
+  # Used by auto-detect only when no policy above accepts the receipt. No date checks at all:
+  # only the items count (blocked categories are not paid). Amount limit and confidence still apply.
+  - id: general-expenses
+    name: General expenses (default)
+    description: Any receipt with valid items, whatever its date. Alcohol, tobacco and minibar are not paid.
+    default: true
+    check_dates: false
+    receipt_types: [GROCERY, RESTAURANT, HOTEL, TRANSPORT, OTHER]
+    blocked_categories: [ALCOHOL, TOBACCO, MINIBAR]
+    ignore_categories: [TIP, DEPOSIT, DISCOUNT]

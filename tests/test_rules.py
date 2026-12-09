@@ -203,8 +203,64 @@ def test_auto_match_picks_best_policy(book: PolicyBook) -> None:
     assert len(d.evaluations) == len(book.policies)
 
 
+def without_default(book: PolicyBook) -> PolicyBook:
+    return book.model_copy(update={"policies": [p for p in book.policies if not p.default]})
+
+
 def test_auto_match_no_policy_for_type(book: PolicyBook) -> None:
     ex = grocery(("Taxi", 20.0, C.TRANSPORT), rtype=ReceiptType.TRANSPORT, day=date(2026, 12, 1))
-    d = decide("r", ex, book, CTX)
+    d = decide("r", ex, without_default(book), CTX)
     assert d.outcome is O.AUTO_REJECTED
     assert "OUTSIDE_TIME_RANGE" in codes(d) or "NO_MATCHING_POLICY" in codes(d)
+
+
+# ------------------------------------------------------------------ default policy (fallback)
+
+
+def test_book_has_one_default(book: PolicyBook) -> None:
+    assert book.default_policy is not None
+    assert book.default_policy.id == "general-expenses"
+    assert not book.default_policy.check_dates
+
+
+def test_default_accepts_what_no_specific_policy_accepts(book: PolicyBook) -> None:
+    # a restaurant receipt from 2014: every dated policy rejects it, the default ignores dates
+    ex = grocery(("Cheeseburger", 1.19, C.MEAL), rtype=ReceiptType.RESTAURANT, day=date(2014, 10, 15))
+    d = decide("r", ex, book, CTX)
+    assert d.policy_id == "general-expenses"
+    assert d.outcome is O.AUTO_VALIDATED
+    assert d.eligible_amount == 1.19
+    assert codes(d) == {"DEFAULT_POLICY"}
+
+
+def test_specific_policy_wins_over_default(book: PolicyBook) -> None:
+    ex = grocery(("Bananen", 2.0, C.FRUIT_VEGETABLES), ("Kekse", 1.5, C.SNACKS_SWEETS))
+    assert decide("r", ex, book, CTX).policy_id == "team-offsite-groceries"
+
+
+def test_specific_review_wins_over_default(book: PolicyBook) -> None:
+    # a hotel over the nightly cap: the hotel policy wants a review; the default must not wave it through
+    d = decide("r", hotel(400, (date(2026, 12, 1), date(2026, 12, 2))), book, CTX)
+    assert d.policy_id == "business-trip-hotel"
+    assert d.outcome is O.MANUAL_VALIDATION_NEEDED
+
+
+def test_default_still_checks_items(book: PolicyBook) -> None:
+    ex = grocery(("Bier", 7.49, C.ALCOHOL), rtype=ReceiptType.RESTAURANT, day=date(2014, 10, 15))
+    d = decide("r", ex, book, CTX)
+    assert d.outcome is O.AUTO_REJECTED
+    assert "DEFAULT_POLICY" not in codes(d)
+
+
+def test_explicit_policy_ignores_the_default(book: PolicyBook) -> None:
+    ex = grocery(("Bananen", 2.0, C.FRUIT_VEGETABLES), day=date(2025, 1, 1))
+    d = decide("r", ex, book, CTX, "team-offsite-groceries")
+    assert d.policy_id == "team-offsite-groceries"
+    assert d.outcome is O.AUTO_REJECTED
+
+
+def test_only_one_default_allowed(book: PolicyBook) -> None:
+    data = book.model_dump()
+    data["policies"][0]["default"] = True
+    with pytest.raises(ValueError, match="only one policy can be the default"):
+        PolicyBook.model_validate(data)

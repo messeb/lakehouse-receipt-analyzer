@@ -66,6 +66,8 @@ with submit_tab:
         policy_key = st.selectbox(
             "Valid for which purpose?", options=list(policy_options), format_func=lambda k: policy_options[k]
         )
+        if policy_key == "auto" and (fallback := svc.policies.default_policy):
+            st.caption(f"Picks the best matching purpose; if none accepts the receipt: {fallback.name}.")
         if policy_key != "auto":
             p = svc.policies.get(policy_key)
             st.caption(

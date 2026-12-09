@@ -67,7 +67,8 @@ def policies() -> None:
     book = load_policies(get_settings().policies_file)
     for p in book.policies:
         types = ",".join(t.value for t in p.receipt_types)
-        typer.echo(f"{p.id:28} {types:28} {p.valid_from or '…'} → {p.valid_to or '…'}  {p.name}")
+        dates = f"{p.valid_from or '…'} → {p.valid_to or '…'}" if p.check_dates else "any date"
+        typer.echo(f"{p.id:26} {types:42} {dates:25} {p.name}")
 
 
 @app.command()

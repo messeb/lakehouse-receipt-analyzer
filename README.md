@@ -200,9 +200,11 @@ uv run receipt-analyzer reprocess <receipt-id> --user jana
 ```
 
 The extraction is only half of the result: the rules then check the date, receipt type and items
-against [`config/policies.yaml`](config/policies.yaml). A restaurant receipt from 2014 is read
-correctly and still gets `auto_rejected` (`OUTSIDE_TIME_RANGE`, `SUBMITTED_TOO_LATE`). To accept your own receipts, add a
-policy with your dates and receipt types ([docs/policies.md](docs/policies.md)).
+against [`config/policies.yaml`](config/policies.yaml). When no specific policy accepts a receipt, the
+default policy `general-expenses` decides: it ignores dates and only checks the items, so a restaurant
+receipt from 2014 with a cheeseburger is `auto_validated` (finding `DEFAULT_POLICY`), while a beer
+alone is not paid. To check against your own dates and receipt types, add a policy
+([docs/policies.md](docs/policies.md)).
 
 More in [docs/usage.md](docs/usage.md): the app tabs, every API endpoint, the CLI and SQL on the output
 tables.
